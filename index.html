@@ -63,6 +63,7 @@ th{font-weight:500;color:var(--mute);border-top:0}
 </nav>
 
 <section id="today" class="on">
+<div class="card" id="todocard"><h2>Still to do today</h2><div id="todo"></div></div>
 <div class="card">
 <svg class="fig" id="fig" viewBox="0 0 400 290" role="img" aria-label="Front and back muscle recovery map"></svg>
 <div class="legend">
@@ -299,7 +300,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 9",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 10",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -454,6 +455,36 @@ var a=h[0],b=h[1];var d=b?Math.round((a[f[0]]-b[f[0]])*100)/100:null;
 return'<div class="row"><div>'+esc(f[1])+'<small>'+esc(a.date)+(a.src?' · '+esc(a.src):'')+(b?' · was '+b[f[0]]+' on '+esc(b.date):'')+'</small></div><b>'+a[f[0]]+(f[2]?' '+f[2]:'')+(d?' <span class="'+(d>0?"up":"dn")+'" style="font-weight:400">'+(d>0?"+":"")+d+'</span>':'')+'</b></div>'}).join("");
 document.getElementById("blatest").innerHTML=rows||'<p class="empty">Your newest weight, waist and scale readings show here once you add them.</p>'}
 var rtRA1=renderAll;renderAll=function(){rtRA1();renderLatest()};renderLatest();
+</script>
+<script>
+/* STILL TO DO TODAY (added Dec 27, 2026): today's Plan workout (a plan whose
+   name starts with the weekday, like "Mon:"), every "Daily:" plan, Deep back
+   stretches until 4 sessions this week, and once-a-day boosts from Drinks.
+   Logging, starting a plan or tapping Done ticks an item off. */
+var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function tState(){var t=iso(new Date());if(!S.todo||S.todo.date!==t)S.todo={date:t,done:{}};return S.todo}
+function weekStart(){var d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
+function todoItems(){var t=iso(new Date()),T=tState(),out=[],P=S.plans||[];
+var logged=function(n){return S.logs.some(function(l){return l.date===t&&(l.note||"").indexOf("Plan: "+n)===0})};
+P.filter(function(p){return p.name.indexOf(WD[new Date().getDay()]+":")===0}).forEach(function(p){out.push({k:"p"+p.id,t:p.name.replace(/^\w+:\s*/,""),sub:"Today's workout",plan:p,done:logged(p.name)||!!T.done["p"+p.id]})});
+P.filter(function(p){return /^Daily:/.test(p.name)}).forEach(function(p){out.push({k:"p"+p.id,t:p.name.replace(/^Daily:\s*/,""),sub:"Every day",plan:p,done:logged(p.name)||!!T.done["p"+p.id]})});
+var sp=P.filter(function(p){return /^Deep back stretches/.test(p.name)})[0],ws=weekStart(),wk=(S.stretch||[]).filter(function(x){return x.date>=ws&&x.date<=t});
+var today=wk.some(function(x){return x.date===t});
+if(sp||(S.stretch||[]).length){if(today||wk.length<4)out.push({k:"stretch",t:"Deep back stretches",sub:wk.length+" of 4 this week",plan:sp,done:today||!!T.done.stretch})}
+var D=dState();getDR().filter(function(d){return d[2]&&d[1]<=1}).forEach(function(d){out.push({k:"d"+d[0],t:d[0],sub:"Once a day",drink:d[0],done:(D.c[d[0]]||0)>=1})});
+return out}
+function renderTodo(){var it=todoItems(),left=it.filter(function(x){return !x.done});
+var h=it.length?left.map(function(x){return'<div class="row"><div>'+esc(x.t)+'<small>'+esc(x.sub)+'</small></div><span>'+(x.plan?'<button class="btn ghost" type="button" data-ts="'+esc(x.k)+'">Start</button> ':'')+'<button class="btn ghost" type="button" data-td="'+esc(x.k)+'">'+(x.drink?'Had it':'Done')+'</button></span></div>'}).join(""):'';
+var dn=it.length-left.length;
+h+=it.length?(left.length?'':'<p class="empty">All done for today.</p>')+(dn?'<p class="sub" style="margin:8px 0 0">Done today: '+it.filter(function(x){return x.done}).map(function(x){return esc(x.t)}).join(", ")+'</p>':''):'<p class="empty">Add plans named like "Mon: Chest" or "Daily: Stretch" and they show up here on their day.</p>';
+document.getElementById("todo").innerHTML=h;
+document.querySelectorAll("#todo [data-ts]").forEach(function(b){b.onclick=function(){var x=it.filter(function(y){return y.k===b.dataset.ts})[0];if(!x)return;if(x.k==="stretch"){document.querySelector('nav button[data-t="body"]').click();var e=document.getElementById("ssave");if(e&&e.scrollIntoView)e.scrollIntoView({block:"center"});return}startPlan(x.plan)}});
+document.querySelectorAll("#todo [data-td]").forEach(function(b){b.onclick=function(){var x=it.filter(function(y){return y.k===b.dataset.td})[0];if(!x)return;
+if(x.drink){var D=dState();D.c[x.drink]=(D.c[x.drink]||0)+1}else tState().done[x.k]=true;save();renderTodo();if(x.drink)renderDrink()}})}
+var rtRA2=renderAll;renderAll=function(){rtRA2();renderTodo()};
+var rtRD0=renderDrink;renderDrink=function(){rtRD0();renderTodo()};
+var rtRS0=renderStretch;renderStretch=function(){rtRS0();renderTodo()};
+renderTodo();
 </script>
 </body>
 </html>
