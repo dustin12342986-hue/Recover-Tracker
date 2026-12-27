@@ -287,6 +287,9 @@ load();cur.groups=T.Lifting.g.slice();renderAll();
 var RT_CLIENT_ID="120969532939-mtu9qkjnfrfdemiq5otu2n4g44bpohvb.apps.googleusercontent.com";
 var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
+/* Drive inbox: JSON files put in a My Drive folder with this exact name are
+   added on every sync. Reading them needs the drive.readonly permission. */
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -298,11 +301,12 @@ function rtStamp(){var d=new Date(rtLast);return d.toLocaleDateString(undefined,
 function rtShow(){if(!localStorage.getItem(RT_ON)){rtBtn("Sign in");rtSay("Off. Sign in with Google to keep your workouts on every device.");return}
 rtBtn("Sync now");rtSay(rtLast?"On. Last saved online "+rtStamp()+".":"On. Tap Sync now to save online.")}
 /* Google sign-in */
-(function(){try{var t=JSON.parse(sessionStorage.getItem(RT_TOK)||"null");if(t&&t.e>Date.now()){rtTok=t.t;rtExp=t.e}}catch(e){}})();
+(function(){try{var t=JSON.parse(sessionStorage.getItem(RT_TOK)||"null");if(t&&t.e>Date.now()){rtTok=t.t;rtExp=t.e;rtScope=t.s||""}}catch(e){}})();
 function rtGis(){return new Promise(function(ok,no){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();
 var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=function(){ok()};s.onerror=function(){no(new Error("Could not load Google sign-in. Check your internet."))};document.head.appendChild(s)})}
-function rtInit(){return rtGis().then(function(){if(!rtTC)rtTC=google.accounts.oauth2.initTokenClient({client_id:RT_CLIENT_ID,scope:RT_SCOPE,callback:function(){}})})}
-function rtTake(r){rtTok=r.access_token;rtExp=Date.now()+(Number(r.expires_in||3600)-60)*1000;try{sessionStorage.setItem(RT_TOK,JSON.stringify({t:rtTok,e:rtExp}))}catch(e){}}
+function rtInit(){return rtGis().then(function(){if(!rtTC)rtTC=google.accounts.oauth2.initTokenClient({client_id:RT_CLIENT_ID,scope:RT_SCOPE+" "+RT_RO,callback:function(){}})})}
+function rtTake(r){rtTok=r.access_token;rtExp=Date.now()+(Number(r.expires_in||3600)-60)*1000;rtScope=r.scope||"";try{sessionStorage.setItem(RT_TOK,JSON.stringify({t:rtTok,e:rtExp,s:rtScope}))}catch(e){}}
+function rtHasRO(){return rtScope.split(/\s+/).indexOf(RT_RO)>-1}
 function rtHas(){return !!rtTok&&Date.now()<rtExp}
 function rtAsk(prompt){return rtInit().then(function(){return new Promise(function(ok,no){var done=false;
 var tm=setTimeout(function(){if(done)return;done=true;no(new Error("Google's sign-in window didn't open. Allow pop-ups for this site and try again."))},30000);
@@ -340,19 +344,36 @@ out._t=Math.max(lt,rt);if(!out.logs)out.logs=[];if(!out.meas)out.meas=[];return 
 function rtMarkDeleted(name,st){var seen=rtJ(RT_SEEN,{})[name];if(!seen)return st;st._dead=st._dead||{};
 [["logs",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
 (seen[p[0]]||[]).forEach(function(k){if(have.indexOf(k)<0){st._dead[p[0]]=st._dead[p[0]]||[];if(st._dead[p[0]].indexOf(k)<0)st._dead[p[0]].push(k)}})});return st}
+/* Drive inbox: read new or changed files in the "Recovery Tracker Inbox" folder. */
+function rtDq(q,f){return fetch("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:q,fields:f,pageSize:"100",spaces:"drive"}),{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive inbox lookup failed ("+r.status+")");return r.json()}).then(function(j){return j.files||[]})}
+function rtInbox(){if(!rtHasRO())return Promise.resolve([]);var seen=rtJ(RT_INSEEN,{});
+return rtDq("name='"+RT_INBOX+"' and mimeType='application/vnd.google-apps.folder' and trashed=false","files(id)").then(function(fs){
+return Promise.all(fs.map(function(f){return rtDq("'"+f.id+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'","files(id,name,mimeType,modifiedTime)")}))}).then(function(ls){
+var files=[].concat.apply([],ls).filter(function(f){return seen[f.id]!==f.modifiedTime});
+return Promise.all(files.map(function(f){var g=f.mimeType==="application/vnd.google-apps.document";
+var u="https://www.googleapis.com/drive/v3/files/"+f.id+(g?"/export?mimeType=text%2Fplain":"?alt=media");
+return fetch(u,{headers:rtH({})}).then(function(r){return r.ok?r.text():null}).then(function(t){var d=null;
+try{t=String(t||"").replace(/^\uFEFF/,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");d=JSON.parse(t.slice(a,b+1))}catch(e){}
+return{id:f.id,mt:f.modifiedTime,d:d}}).catch(function(){return{id:f.id,mt:null,d:null}})}))})}
+function rtAddInc(m,d){var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;inc._t=0;
+var out=rtMerge(m||{logs:[],meas:[]},inc);out._dead=(m&&m._dead)||out._dead;out._t=(m&&m._t)||0;return out}
 function rtSync(){if(rtBusy){rtAgain=true;return Promise.resolve()}
 if(!localStorage.getItem(RT_ON))return Promise.resolve();
 if(!rtHas()){rtSay("Tap Sync now to reconnect to Google.");return Promise.resolve()}
 rtBusy=true;rtSay("Saving online...");
-return rtPull().then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
+var inbox=[];
+return rtInbox().catch(function(){return[]}).then(function(x){inbox=x;return rtPull()}).then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
 (remote.profiles||[]).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+inbox.forEach(function(it){var d=it.d;if(d&&d.data&&d.profiles)d=d.data[d.profiles[0]];it.d=d;if(!d||typeof d!=="object"||(!Array.isArray(d.logs)&&!Array.isArray(d.meas))){it.d=null;return}
+it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():(names.indexOf("Me")>-1?"Me":AP);if(names.indexOf(it.p)<0)names.push(it.p)});
 var data={},seen={};
 names.forEach(function(n){var loc=n===AP?S:rtJ(rtKey(n),null);if(loc)loc=rtMarkDeleted(n,JSON.parse(JSON.stringify(loc)));
-var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);data[n]=m;rtPut(rtKey(n),m);
+var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);inbox.forEach(function(it){if(it.d&&it.p===n)m=rtAddInc(m,it.d)});if(!m)m={logs:[],meas:[]};data[n]=m;rtPut(rtKey(n),m);
 seen[n]={logs:rtIds(m.logs,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
 var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
 S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
-return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);rtLast=Date.now();rtShow()})})
+return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0;inbox.forEach(function(it){if(it.mt){is[it.id]=it.mt;if(it.d)got++}});rtPut(RT_INSEEN,is);rtLast=Date.now();rtShow();
+if(got)rtSay("On. Added "+got+" file"+(got>1?"s":"")+" from your Drive inbox. Saved online "+rtStamp()+".");else if(!rtHasRO())rtSay(document.getElementById("cst").textContent+" Drive inbox is off: tap Sync now and allow Drive viewing to turn it on.")})})
 .catch(function(e){if(/401|403/.test(e.message)){rtTok=null;rtExp=0;rtFile=null;rtSay("Google sign-in expired. Tap Sync now to reconnect.")}else rtSay("Not saved online yet: "+e.message+". Your data is still on this phone.")})
 .then(function(){rtBusy=false;if(rtAgain){rtAgain=false;rtSoon()}})}
 function rtSoon(){clearTimeout(rtTimer);rtTimer=setTimeout(function(){rtTimer=null;rtSync()},2000)}
@@ -360,7 +381,7 @@ function rtSoon(){clearTimeout(rtTimer);rtTimer=setTimeout(function(){rtTimer=nu
 var rtSave0=save;save=function(){S._t=Date.now();rtSave0();if(localStorage.getItem(RT_ON))rtSoon()};
 var rtMs0=document.getElementById("msave").onclick;document.getElementById("msave").onclick=function(){rtMs0();document.getElementById("md").value=iso(new Date())};
 document.getElementById("cbtn").onclick=function(){var first=!localStorage.getItem(RT_ON);
-var go=rtHas()?Promise.resolve():rtAsk(first?"consent":"");
+var go=rtHas()&&rtHasRO()?Promise.resolve():rtAsk(first||!rtHasRO()?"consent":"");
 go.then(function(){localStorage.setItem(RT_ON,"1");return rtSync()}).catch(function(e){rtSay(e.message);if(first)rtShow()})};
 document.addEventListener("visibilitychange",function(){if(!rtHas())return;if(document.visibilityState==="visible")rtSync();else if(rtTimer){clearTimeout(rtTimer);rtTimer=null;rtSync()}});
 rtShow();if(localStorage.getItem(RT_ON)&&rtHas())rtSync();
