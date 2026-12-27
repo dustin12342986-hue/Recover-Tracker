@@ -64,6 +64,7 @@ th{font-weight:500;color:var(--mute);border-top:0}
 
 <section id="today" class="on">
 <div class="card" id="todocard"><h2>Still to do today</h2><div id="todo"></div></div>
+<div class="card"><h2>This week</h2><div id="week2"></div></div>
 <div class="card">
 <svg class="fig" id="fig" viewBox="0 0 400 290" role="img" aria-label="Front and back muscle recovery map"></svg>
 <div class="legend">
@@ -135,6 +136,12 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <button class="btn" id="ssave" type="button">Save stretch session</button>
 <p class="sub" style="margin:8px 0 0">Go slow. Stop if you feel sharp pain, tingling or numbness.</p>
 <div id="slist" style="margin-top:10px"></div></div>
+<div class="card"><h2>Firmness</h2>
+<div class="g2"><div><label for="fd">Date</label><input id="fd" type="date"></div><div></div></div>
+<p style="margin:10px 0 0"><label>Score</label></p><div class="chips" id="fs"></div>
+<label for="fn">Note</label><input id="fn" placeholder="Optional">
+<button class="btn" id="fsave" type="button">Save</button>
+<div id="fchart" style="margin-top:10px"></div><div id="flist"></div></div>
 <div class="card"><h2>Progress</h2><p class="sub" id="bimp" style="margin:0 0 8px"></p><div class="scroll" id="mtable"></div></div>
 <div class="card"><h2>Backup</h2>
 <p class="sub">Copy this text somewhere safe. Clearing your browser data erases the tracker.</p>
@@ -300,7 +307,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 10",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 12",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -340,12 +347,14 @@ function rtIds(a,f){return(a||[]).map(function(x){return String(f(x))})}
 function rtUnion(a,b,f,dead){var m={},o=[];(a||[]).concat(b||[]).forEach(function(x){var k=String(f(x));if(dead.indexOf(k)>-1)return;if(!(k in m)){m[k]=o.length;o.push(x)}});return o}
 function rtMerge(L,R){L=L||{};R=R||{};var lt=L._t||0,rt=R._t||0,N=lt>=rt?L:R,O=N===L?R:L,out={};
 Object.keys(O).forEach(function(k){out[k]=O[k]});Object.keys(N).forEach(function(k){out[k]=N[k]});
-var dl=(L._dead||{}),dr=(R._dead||{}),dead={logs:[],plans:[],cd:[],stretch:[]};
-["logs","plans","cd","stretch"].forEach(function(k){dead[k]=(dl[k]||[]).concat(dr[k]||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000)});
+var dl=(L._dead||{}),dr=(R._dead||{}),dead={logs:[],plans:[],cd:[],stretch:[],firm:[]};
+["logs","plans","cd","stretch","firm"].forEach(function(k){dead[k]=(dl[k]||[]).concat(dr[k]||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000)});
 out._dead=dead;
 out.logs=rtUnion(N.logs,O.logs,function(x){return x.id},dead.logs).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
 var mm={};(O.meas||[]).forEach(function(x){mm[x.date]=x});(N.meas||[]).forEach(function(x){var p=mm[x.date]||{},q={};for(var k in p)q[k]=p[k];for(var k2 in x)q[k2]=x[k2];mm[x.date]=q});
 out.meas=Object.keys(mm).sort().map(function(k){return mm[k]});
+if(N.firm||O.firm)out.firm=rtUnion(N.firm,O.firm,function(x){return x.id},dead.firm).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+["todoHist","drinkHist"].forEach(function(h){if(!N[h]&&!O[h])return;var o={};[O[h]||{},N[h]||{}].forEach(function(z){for(var dk in z){o[dk]=o[dk]||{};for(var ik in z[dk]){var v=z[dk][ik];o[dk][ik]=typeof v==="number"?Math.max(o[dk][ik]||0,v):(o[dk][ik]||v)}}});out[h]=o});
 if(N.stretch||O.stretch)out.stretch=rtUnion(N.stretch,O.stretch,function(x){return x.id},dead.stretch).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
 if(N.plans||O.plans)out.plans=rtUnion(N.plans,O.plans,function(x){return x.id},dead.plans);
 if(N.cd||O.cd)out.cd=rtUnion(N.cd,O.cd,function(x){return String(x[0]).toLowerCase()},dead.cd);
@@ -354,7 +363,7 @@ else if(a||b)out.drink=!a?b:!b?a:(a.date>b.date?a:b);
 out._t=Math.max(lt,rt);if(!out.logs)out.logs=[];if(!out.meas)out.meas=[];return out}
 /* Note what this phone deleted since the last sync, so other phones drop it too. */
 function rtMarkDeleted(name,st){var seen=rtJ(RT_SEEN,{})[name];if(!seen)return st;st._dead=st._dead||{};
-[["logs",function(x){return x.id}],["stretch",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
+[["logs",function(x){return x.id}],["stretch",function(x){return x.id}],["firm",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
 (seen[p[0]]||[]).forEach(function(k){if(have.indexOf(k)<0){st._dead[p[0]]=st._dead[p[0]]||[];if(st._dead[p[0]].indexOf(k)<0)st._dead[p[0]].push(k)}})});return st}
 /* Drive inbox: read new or changed files in the "Recovery Tracker Inbox" folder. */
 function rtDq(q,f){return fetch("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:q,fields:f,pageSize:"100",spaces:"drive"}),{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive inbox lookup failed ("+r.status+")");return r.json()}).then(function(j){return j.files||[]})}
@@ -372,7 +381,9 @@ return{id:f.id,mt:f.modifiedTime,d:d}}).catch(function(){return{id:f.id,mt:null,
    when every listed field matches, so a corrected file can replace an old entry. */
 function rtDrop(m,d){if(!m||!Array.isArray(d.drop_meas)||!Array.isArray(m.meas))return m;
 m.meas=m.meas.filter(function(x){return !d.drop_meas.some(function(q){return q&&q.date&&Object.keys(q).every(function(k){return String(x[k])===String(q[k])})})});return m}
-function rtAddInc(m,d){m=rtDrop(m,d);var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;delete inc.drop_meas;inc._t=0;
+function rtDropPlans(m,d){if(!m||!Array.isArray(d.drop_plans))return m;var ids=d.drop_plans.map(String);m.plans=(m.plans||[]).filter(function(p){return ids.indexOf(String(p.id))<0});m._dead=m._dead||{};m._dead.plans=(m._dead.plans||[]).concat(ids.filter(function(i){return(m._dead.plans||[]).indexOf(i)<0}));return m}
+function rtAddInc(m,d){m=rtDropPlans(rtDrop(m,d),d);var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;delete inc.drop_meas;delete inc.drop_plans;inc._t=0;
+if(Array.isArray(inc.plans)&&Array.isArray(d.drop_plans))inc.plans=inc.plans.filter(function(p){return d.drop_plans.map(String).indexOf(String(p.id))<0});
 var out=rtMerge(m||{logs:[],meas:[]},inc);out._dead=(m&&m._dead)||out._dead;out._t=(m&&m._t)||0;return out}
 function rtWho(){if(rtEmail||!rtHas())return Promise.resolve();return fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:rtH({})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.user)rtEmail=j.user.emailAddress||""}).catch(function(){})}
 function rtBimp(){var e=document.getElementById("bimp");if(e)e.textContent=rtJ("recovery_tracker_inbox_last:"+AP,"")||""}
@@ -388,7 +399,7 @@ it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():AP;if(names.
 var data={},seen={};
 names.forEach(function(n){var loc=n===AP?S:rtJ(rtKey(n),null);if(loc)loc=rtMarkDeleted(n,JSON.parse(JSON.stringify(loc)));
 var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);inbox.forEach(function(it){if(it.d&&it.p===n)m=rtAddInc(m,it.d)});if(!m)m={logs:[],meas:[]};data[n]=m;rtPut(rtKey(n),m);
-seen[n]={logs:rtIds(m.logs,function(x){return x.id}),stretch:rtIds(m.stretch,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
+seen[n]={logs:rtIds(m.logs,function(x){return x.id}),firm:rtIds(m.firm,function(x){return x.id}),stretch:rtIds(m.stretch,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
 var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
 S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
 return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0,ds=[];inbox.forEach(function(it){if(it.mt){is[(it.p||AP)+"|"+it.id]=it.mt;if(it.d){got++;(it.d.meas||[]).forEach(function(m){if(m&&m.date&&ds.indexOf(m.date)<0)ds.push(m.date)})}}});rtPut(RT_INSEEN,is);
@@ -480,11 +491,49 @@ h+=it.length?(left.length?'':'<p class="empty">All done for today.</p>')+(dn?'<p
 document.getElementById("todo").innerHTML=h;
 document.querySelectorAll("#todo [data-ts]").forEach(function(b){b.onclick=function(){var x=it.filter(function(y){return y.k===b.dataset.ts})[0];if(!x)return;if(x.k==="stretch"){document.querySelector('nav button[data-t="body"]').click();var e=document.getElementById("ssave");if(e&&e.scrollIntoView)e.scrollIntoView({block:"center"});return}startPlan(x.plan)}});
 document.querySelectorAll("#todo [data-td]").forEach(function(b){b.onclick=function(){var x=it.filter(function(y){return y.k===b.dataset.td})[0];if(!x)return;
-if(x.drink){var D=dState();D.c[x.drink]=(D.c[x.drink]||0)+1}else tState().done[x.k]=true;save();renderTodo();if(x.drink)renderDrink()}})}
+if(x.drink){var D=dState();D.c[x.drink]=(D.c[x.drink]||0)+1}else{tState().done[x.k]=true;var td=iso(new Date());S.todoHist=S.todoHist||{};S.todoHist[td]=S.todoHist[td]||{};S.todoHist[td][x.k]=true}save();renderTodo();if(x.drink)renderDrink()}})}
 var rtRA2=renderAll;renderAll=function(){rtRA2();renderTodo()};
 var rtRD0=renderDrink;renderDrink=function(){rtRD0();renderTodo()};
 var rtRS0=renderStretch;renderStretch=function(){rtRS0();renderTodo()};
 renderTodo();
+</script>
+<script>
+/* THIS WEEK and FIRMNESS (added Dec 27, 2026). This week counts Monday to
+   Sunday: workouts against the weekday plans, Daily plan days, stretch
+   sessions, days with every boost, the firmness average and body trend. */
+var FS=[[1,"1 Fuller, not firm"],[2,"2 Firm, not enough"],[3,"3 Firm enough, not full"],[4,"4 Fully firm"]],fc={s:0};
+var rtDS0=dState;dState=function(){var o=S.drink;var D=rtDS0();if(o&&o.date&&o.date!==D.date){S.drinkHist=S.drinkHist||{};S.drinkHist[o.date]=o.c||{}}S.drinkHist=S.drinkHist||{};S.drinkHist[D.date]=D.c;return D};
+function wkDays(){var a=[],d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));for(var i=0;i<7;i++){a.push(iso(d));d.setDate(d.getDate()+1)}return a}
+function avg(a){return a.length?Math.round(a.reduce(function(x,y){return x+y},0)/a.length*10)/10:null}
+function renderWeek(){var W=wkDays(),t=iso(new Date()),P=S.plans||[],rows=[];
+var wp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat):/.test(p.name)&&!/Cardio/i.test(p.name)}),cp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun):\s*Cardio/i.test(p.name)});
+var done=S.logs.filter(function(l){return W.indexOf(l.date)>-1&&l.date<=t&&l.type!=="Walk"&&!/^Plan: (Daily|Deep|Optional|\w+:\s*Cardio)/i.test(l.note||"")}).map(function(l){return l.date}).filter(function(v,i,a){return a.indexOf(v)===i}).length;
+if(wp.length)rows.push(["Workouts",done+" of "+wp.length+" planned days"]);
+if(cp.length){var cd=W.filter(function(d){return d<=t&&(S.logs.some(function(l){return l.date===d&&(l.type==="Walk"||/^Plan: \w+:\s*Cardio/i.test(l.note||""))})||(S.todoHist&&S.todoHist[d]&&cp.some(function(p){return S.todoHist[d]["p"+p.id]})))}).length;rows.push(["Cardio",cd+" of "+cp.length+" days"])}
+var daily=P.filter(function(p){return /^Daily:/.test(p.name)});
+daily.forEach(function(p){var n=W.filter(function(d){return d<=t&&((S.todoHist&&S.todoHist[d]&&S.todoHist[d]["p"+p.id])||S.logs.some(function(l){return l.date===d&&(l.note||"").indexOf("Plan: "+p.name)===0}))}).length;
+rows.push([p.name.replace(/^Daily:\s*/,"").replace(/,.*$/,""),n+" of "+W.filter(function(d){return d<=t}).length+" days so far"])});
+var st=(S.stretch||[]).filter(function(x){return W.indexOf(x.date)>-1}).length;if(st||P.some(function(p){return /^Deep back/.test(p.name)}))rows.push(["Deep back stretches",st+" of 4 sessions"]);
+var boosts=getDR().filter(function(d){return d[2]&&d[1]<=1}).map(function(d){return d[0]});
+if(boosts.length){var H=S.drinkHist||{},bd=W.filter(function(d){var c=H[d]||(S.drink&&S.drink.date===d?S.drink.c:null);return c&&boosts.every(function(b){return (c[b]||0)>=1})}).length;rows.push(["All boosts",bd+" of "+W.filter(function(d){return d<=t}).length+" days so far"])}
+var F=(S.firm||[]),fw=avg(F.filter(function(x){return W.indexOf(x.date)>-1}).map(function(x){return x.s})),fp=avg(F.filter(function(x){return x.date<W[0]&&x.date>=iso(new Date(new Date(W[0]+"T00:00").getTime()-7*864e5))}).map(function(x){return x.s}));
+if(F.length)rows.push(["Firmness average",(fw===null?"none logged yet":fw+" of 4")+(fp!==null?", last week "+fp:"")]);
+var M=(S.meas||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});["weight","bodyfat"].forEach(function(k){var h=M.filter(function(m){return m[k]!==undefined});if(!h.length)return;var a=h[0],b=h[h.length-1];
+rows.push([k==="weight"?"Weight":"Body fat",a[k]+(k==="weight"?" lb":"%")+(h.length>1&&a!==b?", "+(a[k]-b[k]>0?"+":"")+Math.round((a[k]-b[k])*10)/10+" since "+b.date:"")])});
+document.getElementById("week2").innerHTML=rows.length?rows.map(function(r){return'<div class="row"><div>'+esc(r[0])+'</div><b style="font-weight:500">'+esc(r[1])+'</b></div>'}).join(""):'<p class="empty">Your week shows here as you log.</p>'}
+function fchips(){var c=document.getElementById("fs");c.innerHTML="";FS.forEach(function(it){var b=document.createElement("button");b.type="button";b.className="chip"+(fc.s===it[0]?" on":"");b.textContent=it[1];b.onclick=function(){fc.s=it[0];fchips()};c.appendChild(b)})}
+function renderFirm(){fchips();var F=(S.firm||[]).slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
+var R=F.slice(-14),ch=document.getElementById("fchart");
+if(R.length>1){var W=300,H=80,p=10,pts=R.map(function(x,i){return[p+i*(W-2*p)/(R.length-1),H-p-(x.s-1)/3*(H-2*p)]});
+ch.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="Recent scores"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.map(function(q){return q[0]+","+q[1]}).join(" ")+'"/>'+pts.map(function(q){return'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="3.5" fill="var(--accent)"/>'}).join("")+'</svg>'}else ch.innerHTML="";
+document.getElementById("flist").innerHTML=F.length?F.slice().reverse().slice(0,10).map(function(x){return'<div class="row"><div>'+esc(x.date)+' · '+x.s+' of 4<small>'+esc(x.note||"")+'</small></div><button class="x" data-fx="'+x.id+'" aria-label="Delete entry">&times;</button></div>'}).join(""):'<p class="empty">Pick a score and save to start your trend.</p>';
+document.querySelectorAll("#flist [data-fx]").forEach(function(b){b.onclick=function(){S.firm=(S.firm||[]).filter(function(x){return String(x.id)!==b.dataset.fx});save();renderFirm();renderWeek()}})}
+document.getElementById("fsave").onclick=function(){if(!fc.s)return;var x={id:Date.now(),date:document.getElementById("fd").value||iso(new Date()),s:fc.s},n=document.getElementById("fn").value.trim();if(n)x.note=n;
+S.firm=S.firm||[];S.firm.push(x);save();fc.s=0;document.getElementById("fn").value="";document.getElementById("fd").value=iso(new Date());renderFirm();renderWeek()};
+document.getElementById("fd").value=iso(new Date());
+var rtRA3=renderAll;renderAll=function(){rtRA3();renderFirm();renderWeek()};
+var rtRT1=renderTodo;renderTodo=function(){rtRT1();renderWeek()};
+renderFirm();renderWeek();
 </script>
 </body>
 </html>
