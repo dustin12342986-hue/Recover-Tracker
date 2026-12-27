@@ -124,6 +124,15 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:500">More readings from your scale</summary><div class="g2" style="margin-top:8px"><div><label for="mx_bodyfat">Body fat (%)</label><input id="mx_bodyfat" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_muscle">Muscle mass (lb)</label><input id="mx_muscle" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_fatlb">Fat (lb)</label><input id="mx_fatlb" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_musclepct">Muscle (%)</label><input id="mx_musclepct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skeletal">Skeletal muscle (lb)</label><input id="mx_skeletal" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skelpct">Skeletal muscle (%)</label><input id="mx_skelpct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_bone">Bone (lb)</label><input id="mx_bone" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_water">Body water (%)</label><input id="mx_water" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_protein">Protein (%)</label><input id="mx_protein" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_lean">Lean body mass (lb)</label><input id="mx_lean" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_subq">Subcutaneous fat (%)</label><input id="mx_subq" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_visceral">Visceral fat</label><input id="mx_visceral" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmi">BMI</label><input id="mx_bmi" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_metage">Metabolic age</label><input id="mx_metage" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmr">BMR (kcal)</label><input id="mx_bmr" type="number" step="1" inputmode="decimal"></div></div></details>
 <button class="btn" id="msave" type="button">Save measurements</button>
 </div>
+<div class="card"><h2>Deep back stretches</h2>
+<div class="g2"><div><label for="sd">Date</label><input id="sd" type="date"></div><div><label for="sg">How close (in)</label><input id="sg" type="number" step="0.25" inputmode="decimal" placeholder="Gap left"></div></div>
+<p style="margin:10px 0 0"><label>Warmed up first</label></p><div class="chips" id="swarm"></div>
+<label>Any strain</label><div class="chips" id="sstrain"></div>
+<label for="sr">Routine</label><input id="sr" placeholder="Cat-cow, plow, seated fold">
+<p style="margin:10px 0 4px"><label for="sn">Notes</label></p><textarea id="sn" rows="2"></textarea>
+<button class="btn" id="ssave" type="button">Save stretch session</button>
+<p class="sub" style="margin:8px 0 0">Go slow. Stop if you feel sharp pain, tingling or numbness.</p>
+<div id="slist" style="margin-top:10px"></div></div>
 <div class="card"><h2>Progress</h2><div class="scroll" id="mtable"></div></div>
 <div class="card"><h2>Backup</h2>
 <p class="sub">Copy this text somewhere safe. Clearing your browser data erases the tracker.</p>
@@ -329,12 +338,13 @@ function rtIds(a,f){return(a||[]).map(function(x){return String(f(x))})}
 function rtUnion(a,b,f,dead){var m={},o=[];(a||[]).concat(b||[]).forEach(function(x){var k=String(f(x));if(dead.indexOf(k)>-1)return;if(!(k in m)){m[k]=o.length;o.push(x)}});return o}
 function rtMerge(L,R){L=L||{};R=R||{};var lt=L._t||0,rt=R._t||0,N=lt>=rt?L:R,O=N===L?R:L,out={};
 Object.keys(O).forEach(function(k){out[k]=O[k]});Object.keys(N).forEach(function(k){out[k]=N[k]});
-var dl=(L._dead||{}),dr=(R._dead||{}),dead={logs:[],plans:[],cd:[]};
-["logs","plans","cd"].forEach(function(k){dead[k]=(dl[k]||[]).concat(dr[k]||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000)});
+var dl=(L._dead||{}),dr=(R._dead||{}),dead={logs:[],plans:[],cd:[],stretch:[]};
+["logs","plans","cd","stretch"].forEach(function(k){dead[k]=(dl[k]||[]).concat(dr[k]||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000)});
 out._dead=dead;
 out.logs=rtUnion(N.logs,O.logs,function(x){return x.id},dead.logs).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
 var mm={};(O.meas||[]).forEach(function(x){mm[x.date]=x});(N.meas||[]).forEach(function(x){var p=mm[x.date]||{},q={};for(var k in p)q[k]=p[k];for(var k2 in x)q[k2]=x[k2];mm[x.date]=q});
 out.meas=Object.keys(mm).sort().map(function(k){return mm[k]});
+if(N.stretch||O.stretch)out.stretch=rtUnion(N.stretch,O.stretch,function(x){return x.id},dead.stretch).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
 if(N.plans||O.plans)out.plans=rtUnion(N.plans,O.plans,function(x){return x.id},dead.plans);
 if(N.cd||O.cd)out.cd=rtUnion(N.cd,O.cd,function(x){return String(x[0]).toLowerCase()},dead.cd);
 var a=L.drink,b=R.drink;if(a&&b&&a.date===b.date){var c={};[a.c||{},b.c||{}].forEach(function(z){for(var k in z)c[k]=Math.max(c[k]||0,z[k]||0)});out.drink={date:a.date,c:c}}
@@ -342,7 +352,7 @@ else if(a||b)out.drink=!a?b:!b?a:(a.date>b.date?a:b);
 out._t=Math.max(lt,rt);if(!out.logs)out.logs=[];if(!out.meas)out.meas=[];return out}
 /* Note what this phone deleted since the last sync, so other phones drop it too. */
 function rtMarkDeleted(name,st){var seen=rtJ(RT_SEEN,{})[name];if(!seen)return st;st._dead=st._dead||{};
-[["logs",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
+[["logs",function(x){return x.id}],["stretch",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
 (seen[p[0]]||[]).forEach(function(k){if(have.indexOf(k)<0){st._dead[p[0]]=st._dead[p[0]]||[];if(st._dead[p[0]].indexOf(k)<0)st._dead[p[0]].push(k)}})});return st}
 /* Drive inbox: read new or changed files in the "Recovery Tracker Inbox" folder. */
 function rtDq(q,f){return fetch("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:q,fields:f,pageSize:"100",spaces:"drive"}),{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive inbox lookup failed ("+r.status+")");return r.json()}).then(function(j){return j.files||[]})}
@@ -370,7 +380,7 @@ it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():AP;if(names.
 var data={},seen={};
 names.forEach(function(n){var loc=n===AP?S:rtJ(rtKey(n),null);if(loc)loc=rtMarkDeleted(n,JSON.parse(JSON.stringify(loc)));
 var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);inbox.forEach(function(it){if(it.d&&it.p===n)m=rtAddInc(m,it.d)});if(!m)m={logs:[],meas:[]};data[n]=m;rtPut(rtKey(n),m);
-seen[n]={logs:rtIds(m.logs,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
+seen[n]={logs:rtIds(m.logs,function(x){return x.id}),stretch:rtIds(m.stretch,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
 var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
 S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
 return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0;inbox.forEach(function(it){if(it.mt){is[it.id]=it.mt;if(it.d)got++}});rtPut(RT_INSEEN,is);rtLast=Date.now();rtShow();
@@ -401,6 +411,30 @@ var out=rtMerge(S,inc);out._dead=S._dead||out._dead;S=out;save();renderAll();
 m.textContent="Added "+(S.logs.length-nl)+" workouts and "+Math.max(0,S.meas.length-nm)+" new measurement dates.";document.getElementById("imp").value=""}
 document.getElementById("impb").onclick=function(){rtImport(document.getElementById("imp").value.trim())};
 document.getElementById("impf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById("imp").value=String(r.result||"");rtImport(String(r.result||"").trim())};r.readAsText(f);this.value=""};
+</script>
+<script>
+/* DEEP BACK STRETCHES (added Dec 27, 2026): a simple session log kept in S.stretch,
+   saved on the phone and online like everything else. */
+var sc={warm:"",strain:"none"};
+function schips(id,items,isOn,fn){var c=document.getElementById(id);c.innerHTML="";items.forEach(function(it){var b=document.createElement("button");b.type="button";b.className="chip"+(isOn(it[0])?" on":"");b.textContent=it[1];b.onclick=function(){fn(it[0]);renderStretch()};c.appendChild(b)})}
+function renderStretch(){
+schips("swarm",[["sauna","Sauna"],["steam","Steam"],["shower","Hot shower"],["no","No"]],function(k){return sc.warm===k},function(k){sc.warm=sc.warm===k?"":k});
+schips("sstrain",[["none","None"],["mild","Mild"],["sharp","Sharp"]],function(k){return sc.strain===k},function(k){sc.strain=k});
+var L=(S.stretch||[]).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
+var nm={sauna:"sauna",steam:"steam",shower:"hot shower",no:"no warm-up"};
+document.getElementById("slist").innerHTML=L.length?L.slice(0,12).map(function(x,i){var nx=L.slice(i+1).filter(function(y){return y.gap!==undefined})[0];
+var d=x.gap!==undefined&&nx?Math.round((x.gap-nx.gap)*100)/100:null;
+var dt=d===null?"":d<0?' <span class="dn">'+d+'</span>':d>0?' <span class="eq">+'+d+'</span>':' <span class="eq">0</span>';
+var bits=[x.warm?nm[x.warm]:"",x.strain&&x.strain!=="none"?x.strain+" strain":"",x.routine||"",x.note||""].filter(Boolean).map(esc).join(" · ");
+return'<div class="row"><div>'+esc(x.date)+(x.gap!==undefined?' · '+x.gap+' in'+dt:'')+'<small>'+(bits||"Session logged")+'</small></div><button class="x" data-sx="'+x.id+'" aria-label="Delete session">&times;</button></div>'}).join(""):'<p class="empty">Log your first stretch session above.</p>';
+document.querySelectorAll("#slist [data-sx]").forEach(function(b){b.onclick=function(){S.stretch=(S.stretch||[]).filter(function(x){return String(x.id)!==b.dataset.sx});save();renderStretch()}})}
+document.getElementById("ssave").onclick=function(){var x={id:Date.now(),date:document.getElementById("sd").value||iso(new Date())};
+var g=parseFloat(document.getElementById("sg").value);if(!isNaN(g))x.gap=g;if(sc.warm)x.warm=sc.warm;x.strain=sc.strain;
+var r=document.getElementById("sr").value.trim(),n=document.getElementById("sn").value.trim();if(r)x.routine=r;if(n)x.note=n;
+S.stretch=S.stretch||[];S.stretch.push(x);save();
+["sg","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none"};renderStretch()};
+document.getElementById("sd").value=iso(new Date());
+var rtRA0=renderAll;renderAll=function(){rtRA0();renderStretch()};renderStretch();
 </script>
 </body>
 </html>
