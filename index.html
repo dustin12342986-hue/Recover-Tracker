@@ -121,7 +121,7 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <div><label for="mt">Waist (in)</label><input id="mt" type="number" step="0.25" inputmode="decimal"></div>
 <div><label for="mh">Hips (in)</label><input id="mh" type="number" step="0.25" inputmode="decimal"></div>
 </div>
-<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:500">More readings from your scale</summary><div class="g2" style="margin-top:8px"><div><label for="mx_bodyfat">Body fat (%)</label><input id="mx_bodyfat" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_muscle">Muscle mass (lb)</label><input id="mx_muscle" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_fatlb">Fat (lb)</label><input id="mx_fatlb" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_musclepct">Muscle (%)</label><input id="mx_musclepct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skeletal">Skeletal muscle (lb)</label><input id="mx_skeletal" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skelpct">Skeletal muscle (%)</label><input id="mx_skelpct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_bone">Bone (lb)</label><input id="mx_bone" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_water">Body water (%)</label><input id="mx_water" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_protein">Protein (%)</label><input id="mx_protein" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_lean">Lean body mass (lb)</label><input id="mx_lean" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_subq">Subcutaneous fat (%)</label><input id="mx_subq" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_visceral">Visceral fat</label><input id="mx_visceral" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmi">BMI</label><input id="mx_bmi" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_metage">Metabolic age</label><input id="mx_metage" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmr">BMR (kcal)</label><input id="mx_bmr" type="number" step="1" inputmode="decimal"></div></div></details>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:500">More readings from your scale</summary><div class="g2" style="margin-top:8px"><div><label for="mx_bodyfat">Body fat (%)</label><input id="mx_bodyfat" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_muscle">Muscle mass (lb)</label><input id="mx_muscle" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_fatlb">Fat (lb)</label><input id="mx_fatlb" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_musclepct">Muscle (%)</label><input id="mx_musclepct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skeletal">Skeletal muscle (lb)</label><input id="mx_skeletal" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skelpct">Skeletal muscle (%)</label><input id="mx_skelpct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_bone">Bone (lb)</label><input id="mx_bone" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_water">Body water (%)</label><input id="mx_water" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_protein">Protein (%)</label><input id="mx_protein" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_lean">Lean body mass (lb)</label><input id="mx_lean" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_subq">Subcutaneous fat (%)</label><input id="mx_subq" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_visceral">Visceral fat</label><input id="mx_visceral" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmi">BMI</label><input id="mx_bmi" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_metage">Metabolic age</label><input id="mx_metage" type="number" step="1" inputmode="decimal"></div><div><label for="mx_leanpct">Lean mass (%)</label><input id="mx_leanpct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_bmr">BMR (kcal)</label><input id="mx_bmr" type="number" step="1" inputmode="decimal"></div><div><label for="mx_vfa">Visceral fat area (cm²)</label><input id="mx_vfa" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_whr">Waist to hip ratio</label><input id="mx_whr" type="number" step="0.01" inputmode="decimal"></div><div><label for="mx_whtr">Waist to height ratio</label><input id="mx_whtr" type="number" step="0.01" inputmode="decimal"></div><div><label for="mx_tlvr">Trunk to leg volume</label><input id="mx_tlvr" type="number" step="0.01" inputmode="decimal"></div><div><label for="mx_alsti">Limb lean mass index</label><input id="mx_alsti" type="number" step="0.01" inputmode="decimal"></div></div></details>
 <button class="btn" id="msave" type="button">Save measurements</button>
 </div>
 <div class="card"><h2>Deep back stretches</h2>
@@ -133,7 +133,8 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <button class="btn" id="ssave" type="button">Save stretch session</button>
 <p class="sub" style="margin:8px 0 0">Go slow. Stop if you feel sharp pain, tingling or numbness.</p>
 <div id="slist" style="margin-top:10px"></div></div>
-<div class="card"><h2>Progress</h2><div class="scroll" id="mtable"></div></div>
+<div class="card"><h2>Your measurements</h2><div id="blatest"></div></div>
+<div class="card"><h2>Progress</h2><p class="sub" id="bimp" style="margin:0 0 8px"></p><div class="scroll" id="mtable"></div></div>
 <div class="card"><h2>Backup</h2>
 <p class="sub">Copy this text somewhere safe. Clearing your browser data erases the tracker.</p>
 <textarea id="exp" rows="3" readonly></textarea>
@@ -162,7 +163,7 @@ var T={"Lifting":{g:[],i:"moderate"},"Pilates":{g:["core","glutes","hamstrings"]
 var RANK={light:1,moderate:2,heavy:3};
 var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
 (function(){var d=document.createElement("datalist");d.id="exlist";Object.keys(EX).forEach(function(k){var o=document.createElement("option");o.value=k;d.appendChild(o)});document.body.appendChild(d)})();
-var MX=[["bodyfat","Body fat %"],["muscle","Muscle lb"],["fatlb","Fat lb"],["musclepct","Muscle %"],["skeletal","Skeletal muscle lb"],["skelpct","Skeletal muscle %"],["bone","Bone lb"],["water","Body water %"],["protein","Protein %"],["lean","Lean mass lb"],["subq","Subcutaneous fat %"],["visceral","Visceral fat"],["bmi","BMI"],["metage","Metabolic age"],["bmr","BMR kcal"]];
+var MX=[["bodyfat","Body fat %"],["muscle","Muscle lb"],["fatlb","Fat lb"],["musclepct","Muscle %"],["skeletal","Skeletal muscle lb"],["skelpct","Skeletal muscle %"],["bone","Bone lb"],["water","Body water %"],["protein","Protein %"],["lean","Lean mass lb"],["leanpct","Lean mass %"],["subq","Subcutaneous fat %"],["visceral","Visceral fat"],["bmi","BMI"],["metage","Metabolic age"],["bmr","BMR kcal"],["vfa","Visceral fat area cm²"],["whr","Waist to hip ratio"],["whtr","Waist to height ratio"],["tlvr","Trunk to leg volume"],["alsti","Limb lean mass index"]];
 var K="recovery_tracker_v1",S={logs:[],meas:[]};
 var cur={type:"Lifting",groups:[],inten:"moderate",lifts:[]};
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -230,7 +231,7 @@ function renderBody(){var M=S.meas.slice().sort(function(a,b){return a.date<b.da
 var XC=MX.filter(function(x){return M.some(function(m){return m[x[0]]!==undefined})});
 document.getElementById("mtable").innerHTML=M.length?'<table><tr><th>Date</th><th>Weight</th><th>Bust</th><th>Waist</th><th>Hips</th>'+XC.map(function(x){return'<th>'+x[1]+'</th>'}).join("")+'</tr>'+M.map(function(m,i){var p=M[i+1]||{};
 function c(f){return(m[f]===undefined?"–":m[f])+" "+delta(m[f],p[f])}
-return'<tr><td>'+m.date+'</td><td>'+c("weight")+'</td><td>'+c("bust")+'</td><td>'+c("waist")+'</td><td>'+c("hips")+'</td>'+XC.map(function(x){return'<td>'+c(x[0])+'</td>'}).join("")+'</tr>'}).join("")+'</table>':'<p class="empty">Add your first measurements above.</p>';
+return'<tr><td>'+m.date+(m.src?'<br><small style="color:var(--mute)">'+esc(m.src)+'</small>':'')+'</td><td>'+c("weight")+'</td><td>'+c("bust")+'</td><td>'+c("waist")+'</td><td>'+c("hips")+'</td>'+XC.map(function(x){return'<td>'+c(x[0])+'</td>'}).join("")+'</tr>'}).join("")+'</table>':'<p class="empty">Add your first measurements above.</p>';
 document.getElementById("exp").value=JSON.stringify(S)}
 function renderAll(){renderToday();renderRecent();renderStats();renderBody();renderForm();renderDrink();renderPlan()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id===b.dataset.t)})}});
@@ -298,15 +299,15 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen2",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 8",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
 function rtPut(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function rtKey(n){return n==="Me"?"recovery_tracker_v1":"recovery_tracker_v1:"+n}
-function rtSay(t){document.getElementById("cst").textContent=t}
 function rtBtn(t){document.getElementById("cbtn").textContent=t}
 function rtStamp(){var d=new Date(rtLast);return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" at "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}
+function rtSay(t){document.getElementById("cst").textContent=t+(rtEmail?" Signed in as "+rtEmail+".":"")+" ("+RT_VER+")"}
 function rtShow(){if(!localStorage.getItem(RT_ON)){rtBtn("Sign in");rtSay("Off. Sign in with Google to keep your workouts on every device.");return}
 rtBtn("Sync now");rtSay(rtLast?"On. Last saved online "+rtStamp()+".":"On. Tap Sync now to save online.")}
 /* Google sign-in */
@@ -360,20 +361,26 @@ var rtInMsg="";
 function rtInbox(){rtInMsg="";if(!rtHasRO())return Promise.resolve([]);var seen=rtJ(RT_INSEEN,{});
 return rtDq("name='"+RT_INBOX+"' and mimeType='application/vnd.google-apps.folder' and trashed=false","files(id)").then(function(fs){if(!fs.length)rtInMsg="No folder named Recovery Tracker Inbox in the Google account you signed in with.";
 return Promise.all(fs.map(function(f){return rtDq("'"+f.id+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'","files(id,name,mimeType,modifiedTime)")}))}).then(function(ls){
-var all=[].concat.apply([],ls),files=all.filter(function(f){return seen[f.id]!==f.modifiedTime});if(ls.length&&!files.length)rtInMsg="Drive inbox checked: "+(all.length?"nothing new.":"the folder is empty.");
+var all=[].concat.apply([],ls),files=all.filter(function(f){return seen[AP+"|"+f.id]!==f.modifiedTime});if(ls.length&&!files.length)rtInMsg="Drive inbox checked: "+(all.length?"nothing new.":"the folder is empty.");
 return Promise.all(files.map(function(f){var g=f.mimeType==="application/vnd.google-apps.document";
 var u="https://www.googleapis.com/drive/v3/files/"+f.id+(g?"/export?mimeType=text%2Fplain":"?alt=media");
 return fetch(u,{headers:rtH({})}).then(function(r){return r.ok?r.text():null}).then(function(t){var d=null;
 try{t=String(t||"").replace(/^\uFEFF/,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");d=JSON.parse(t.slice(a,b+1))}catch(e){}
 return{id:f.id,mt:f.modifiedTime,d:d}}).catch(function(){return{id:f.id,mt:null,d:null}})}))})}
-function rtAddInc(m,d){var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;inc._t=0;
+/* drop_meas: [{date, and any other fields to match}] removes a measurement only
+   when every listed field matches, so a corrected file can replace an old entry. */
+function rtDrop(m,d){if(!m||!Array.isArray(d.drop_meas)||!Array.isArray(m.meas))return m;
+m.meas=m.meas.filter(function(x){return !d.drop_meas.some(function(q){return q&&q.date&&Object.keys(q).every(function(k){return String(x[k])===String(q[k])})})});return m}
+function rtAddInc(m,d){m=rtDrop(m,d);var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;delete inc.drop_meas;inc._t=0;
 var out=rtMerge(m||{logs:[],meas:[]},inc);out._dead=(m&&m._dead)||out._dead;out._t=(m&&m._t)||0;return out}
+function rtWho(){if(rtEmail||!rtHas())return Promise.resolve();return fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:rtH({})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.user)rtEmail=j.user.emailAddress||""}).catch(function(){})}
+function rtBimp(){var e=document.getElementById("bimp");if(e)e.textContent=rtJ("recovery_tracker_inbox_last:"+AP,"")||""}
 function rtSync(){if(rtBusy){rtAgain=true;return Promise.resolve()}
 if(!localStorage.getItem(RT_ON))return Promise.resolve();
 if(!rtHas()){rtSay("Tap Sync now to reconnect to Google.");return Promise.resolve()}
 rtBusy=true;rtSay("Saving online...");
 var inbox=[];
-return rtInbox().catch(function(e){rtInMsg="Drive inbox not read: "+e.message+".";return[]}).then(function(x){inbox=x;return rtPull()}).then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
+return rtWho().then(rtInbox).catch(function(e){rtInMsg="Drive inbox not read: "+e.message+".";return[]}).then(function(x){inbox=x;return rtPull()}).then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
 (remote.profiles||[]).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
 inbox.forEach(function(it){var d=it.d;if(d&&d.data&&d.profiles)d=d.data[d.profiles[0]];it.d=d;if(!d||typeof d!=="object"||(!Array.isArray(d.logs)&&!Array.isArray(d.meas))){it.d=null;return}
 it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():AP;if(names.indexOf(it.p)<0)names.push(it.p)});
@@ -383,9 +390,10 @@ var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);inbox.forEach(function(it){if(i
 seen[n]={logs:rtIds(m.logs,function(x){return x.id}),stretch:rtIds(m.stretch,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
 var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
 S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
-return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0;inbox.forEach(function(it){if(it.mt){is[it.id]=it.mt;if(it.d)got++}});rtPut(RT_INSEEN,is);rtLast=Date.now();rtShow();
+return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0,ds=[];inbox.forEach(function(it){if(it.mt){is[(it.p||AP)+"|"+it.id]=it.mt;if(it.d){got++;(it.d.meas||[]).forEach(function(m){if(m&&m.date&&ds.indexOf(m.date)<0)ds.push(m.date)})}}});rtPut(RT_INSEEN,is);
+rtLast=Date.now();if(got){var nl=inbox.reduce(function(a,it){return a+((it.d&&it.d.logs)||[]).length},0);rtPut("recovery_tracker_inbox_last:"+AP,"From your Drive inbox, "+rtStamp()+": "+(ds.length?"readings for "+ds.sort().join(", "):"no readings")+(nl?" and "+nl+" workout"+(nl>1?"s":""):"")+".");rtBimp()}rtLast=Date.now();rtShow();
 var bad=inbox.filter(function(it){return it.mt&&!it.d}).length;
-if(got)rtSay("On. Added "+got+" file"+(got>1?"s":"")+" from your Drive inbox to "+(AP==="Me"?"your profile":"the "+AP+" profile")+". Saved online "+rtStamp()+".");else if(bad)rtSay("On. Saved online "+rtStamp()+". "+bad+" file"+(bad>1?"s":"")+" in your Drive inbox couldn't be read.");else if(rtInMsg)rtSay("On. Saved online "+rtStamp()+". "+rtInMsg);else if(!rtHasRO())rtSay(document.getElementById("cst").textContent+" Drive inbox is off: tap Sync now and allow Drive viewing to turn it on.")})})
+if(got)rtSay("On. Added "+got+" file"+(got>1?"s":"")+" from your Drive inbox to "+(AP==="Me"?"your profile":"the "+AP+" profile")+". Saved online "+rtStamp()+".");else if(bad)rtSay("On. Saved online "+rtStamp()+". "+bad+" file"+(bad>1?"s":"")+" in your Drive inbox couldn't be read.");else if(rtInMsg)rtSay("On. Saved online "+rtStamp()+". "+rtInMsg);else if(!rtHasRO())rtSay("On. Last saved online "+rtStamp()+". Drive inbox is off: tap Sync now and allow Drive viewing to turn it on.")})})
 .catch(function(e){if(/401|403/.test(e.message)){rtTok=null;rtExp=0;rtFile=null;rtSay("Google sign-in expired. Tap Sync now to reconnect.")}else rtSay("Not saved online yet: "+e.message+". Your data is still on this phone.")})
 .then(function(){rtBusy=false;if(rtAgain){rtAgain=false;rtSoon()}})}
 function rtSoon(){clearTimeout(rtTimer);rtTimer=setTimeout(function(){rtTimer=null;rtSync()},2000)}
@@ -396,7 +404,8 @@ document.getElementById("cbtn").onclick=function(){var first=!localStorage.getIt
 var go=rtHas()&&rtHasRO()?Promise.resolve():rtAsk(first||!rtHasRO()?"consent":"");
 go.then(function(){localStorage.setItem(RT_ON,"1");return rtSync()}).catch(function(e){rtSay(e.message);if(first)rtShow()})};
 document.addEventListener("visibilitychange",function(){if(!rtHas())return;if(document.visibilityState==="visible")rtSync();else if(rtTimer){clearTimeout(rtTimer);rtTimer=null;rtSync()}});
-rtShow();if(localStorage.getItem(RT_ON)&&rtHas())rtSync();
+var rtSw0=switchP;switchP=function(){rtSw0();rtBimp();if(localStorage.getItem(RT_ON)&&rtHas())rtSync()};
+rtShow();rtBimp();if(localStorage.getItem(RT_ON)&&rtHas())rtSync();
 </script>
 <script>
 /* ADD FROM A BACKUP (added Dec 27, 2026): joins a pasted or chosen backup into
@@ -406,8 +415,7 @@ function rtImport(txt){var m=document.getElementById("impm"),d;
 try{d=JSON.parse(txt)}catch(e){m.textContent="That text isn't a backup. Copy the whole backup and try again.";return}
 if(d&&d.data&&d.profiles)d=d.data[AP]||d.data[d.profiles[0]]||{};
 if(!d||typeof d!=="object"||(!Array.isArray(d.logs)&&!Array.isArray(d.meas))){m.textContent="No workouts or measurements found in that backup.";return}
-var nl=S.logs.length,nm=S.meas.length,inc=JSON.parse(JSON.stringify(d));inc._t=0;delete inc._dead;
-var out=rtMerge(S,inc);out._dead=S._dead||out._dead;S=out;save();renderAll();
+var nl=S.logs.length,nm=S.meas.length;var out=rtAddInc(S,d);out._t=S._t;S=out;save();renderAll();
 m.textContent="Added "+(S.logs.length-nl)+" workouts and "+Math.max(0,S.meas.length-nm)+" new measurement dates.";document.getElementById("imp").value=""}
 document.getElementById("impb").onclick=function(){rtImport(document.getElementById("imp").value.trim())};
 document.getElementById("impf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById("imp").value=String(r.result||"");rtImport(String(r.result||"").trim())};r.readAsText(f);this.value=""};
@@ -435,6 +443,17 @@ S.stretch=S.stretch||[];S.stretch.push(x);save();
 ["sg","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none"};renderStretch()};
 document.getElementById("sd").value=iso(new Date());
 var rtRA0=renderAll;renderAll=function(){rtRA0();renderStretch()};renderStretch();
+</script>
+<script>
+/* YOUR MEASUREMENTS (added Dec 27, 2026): the newest value of every body
+   reading, with its date and the change from the reading before it. */
+var BL=[["weight","Weight","lb"],["waist","Waist","in"],["bust","Bust","in"],["hips","Hips","in"]].concat(MX.map(function(x){var u=x[1].match(/ (lb|%|kcal|cm²)$/);return[x[0],x[1].replace(/ (lb|%|kcal|cm²)$/,""),u?u[1]:""]}));
+function renderLatest(){var M=(S.meas||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});
+var rows=BL.map(function(f){var h=M.filter(function(m){return m[f[0]]!==undefined&&!isNaN(parseFloat(m[f[0]]))});if(!h.length)return"";
+var a=h[0],b=h[1];var d=b?Math.round((a[f[0]]-b[f[0]])*100)/100:null;
+return'<div class="row"><div>'+esc(f[1])+'<small>'+esc(a.date)+(a.src?' · '+esc(a.src):'')+(b?' · was '+b[f[0]]+' on '+esc(b.date):'')+'</small></div><b>'+a[f[0]]+(f[2]?' '+f[2]:'')+(d?' <span class="'+(d>0?"up":"dn")+'" style="font-weight:400">'+(d>0?"+":"")+d+'</span>':'')+'</b></div>'}).join("");
+document.getElementById("blatest").innerHTML=rows||'<p class="empty">Your newest weight, waist and scale readings show here once you add them.</p>'}
+var rtRA1=renderAll;renderAll=function(){rtRA1();renderLatest()};renderLatest();
 </script>
 </body>
 </html>
