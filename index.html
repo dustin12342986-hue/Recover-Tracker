@@ -50,7 +50,8 @@ th{font-weight:500;color:var(--mute);border-top:0}
 </head>
 <body>
 <h1>Recovery Tracker</h1>
-<p class="sub">Log it, see what is ready. Your data stays in this browser.</p>
+<p class="sub">Log it, see what is ready. Saved in this browser, and online in your Google Drive once you sign in.</p>
+<div class="card" id="cloud" style="padding:10px"><div class="row" style="padding:0"><div>Online saving<small id="cst">Off. Sign in with Google to keep your workouts on every device.</small></div><span><button class="btn ghost" id="cbtn" type="button">Sign in</button></span></div></div>
 <div class="card" style="padding:10px"><div class="g2"><div><label for="prof">Profile</label><select id="prof"></select></div><div><label for="pnew">New profile</label><input id="pnew" placeholder="Name"></div></div><button class="btn ghost" id="padd" type="button" style="margin-top:8px">Add profile</button></div>
 <nav>
 <button data-t="today" class="on">Today</button>
@@ -114,6 +115,7 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <div class="card">
 <h2>Add measurements</h2>
 <div class="g2">
+<div><label for="md">Date</label><input id="md" type="date"></div><div></div>
 <div><label for="mw">Weight (lb)</label><input id="mw" type="number" step="0.1" inputmode="decimal"></div>
 <div><label for="mb">Bust (in)</label><input id="mb" type="number" step="0.25" inputmode="decimal"></div>
 <div><label for="mt">Waist (in)</label><input id="mt" type="number" step="0.25" inputmode="decimal"></div>
@@ -220,7 +222,7 @@ var d=document.getElementById("date").value||iso(new Date());
 S.logs.push({id:Date.now(),date:d,type:cur.type,groups:cur.groups.slice(),intensity:cur.inten,lifts:cur.lifts.filter(function(l){return l.ex.trim()}),note:document.getElementById("note").value.trim()});
 save();cur.lifts=[];document.getElementById("note").value="";renderAll();
 document.querySelector('nav button[data-t="today"]').click()};
-document.getElementById("msave").onclick=function(){var m={date:iso(new Date())};
+document.getElementById("msave").onclick=function(){var m={date:document.getElementById("md").value||iso(new Date())};
 [["weight","mw"],["bust","mb"],["waist","mt"],["hips","mh"]].forEach(function(p){var v=parseFloat(document.getElementById(p[1]).value);if(!isNaN(v))m[p[0]]=v;document.getElementById(p[1]).value=""});
 if(Object.keys(m).length>1){S.meas=S.meas.filter(function(x){return x.date!==m.date});S.meas.push(m);save();renderBody()}};
 var DR=[["Plain water",99,0],["Ginger tea",3,0],["Chamomile tea",3,0],["Throat Coat tea",2,0],["Cucumber coconut agua fresca",2,0],["Electrolyte water",1,1],["Athletic Greens",1,1],["Perfect Amino",1,1],["Collagen",1,1]];
@@ -250,7 +252,7 @@ document.getElementById("pa").onclick=function(){var n=document.getElementById("
 document.getElementById("ca").onclick=function(){var n=document.getElementById("cn").value.trim();if(!n)return;var l=parseInt(document.getElementById("cl").value)||3;if(getDR().some(function(d){return d[0].toLowerCase()===n.toLowerCase()}))return;S.cd=S.cd||[];S.cd.push([n,l,parseInt(document.getElementById("ct").value),1]);save();document.getElementById("cn").value="";renderDrink()};
 document.getElementById("pd").onclick=function(){pickFrom(false)};
 document.getElementById("pb").onclick=function(){pickFrom(true)};
-document.getElementById("date").value=iso(new Date());
+document.getElementById("date").value=iso(new Date());document.getElementById("md").value=iso(new Date());
 var PR=[];try{PR=JSON.parse(localStorage.getItem("recovery_tracker_profiles")||"[]")}catch(e){}
 if(!PR.length)PR=["Me"];
 var AP="Me";try{AP=localStorage.getItem("recovery_tracker_active")||"Me"}catch(e){}
@@ -263,6 +265,96 @@ document.getElementById("prof").onchange=function(){AP=this.value;saveP();switch
 document.getElementById("padd").onclick=function(){var n=document.getElementById("pnew").value.trim();if(!n||PR.indexOf(n)>-1)return;PR.push(n);AP=n;saveP();document.getElementById("pnew").value="";switchP()};
 setK();renderProf();
 load();cur.groups=T.Lifting.g.slice();renderAll();
+</script>
+<script>
+/* ONLINE SAVING (added Dec 27, 2026)
+   Keeps every profile in one private file in your Google Drive app storage
+   (drive.appdata scope: a hidden folder only this app can see). Same Google
+   Client ID as Blue Bonnet and the sibling apps on this site.
+   The browser copy still works on its own. Syncing only ever adds or merges:
+   workouts are joined by id, so an empty or new phone can never wipe the
+   online copy. A workout deleted on one phone is remembered and removed on
+   the others. */
+var RT_CLIENT_ID="120969532939-mtu9qkjnfrfdemiq5otu2n4g44bpohvb.apps.googleusercontent.com";
+var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
+var RT_FILE="recovery-tracker.json";
+var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
+var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
+function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
+function rtPut(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function rtKey(n){return n==="Me"?"recovery_tracker_v1":"recovery_tracker_v1:"+n}
+function rtSay(t){document.getElementById("cst").textContent=t}
+function rtBtn(t){document.getElementById("cbtn").textContent=t}
+function rtStamp(){var d=new Date(rtLast);return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" at "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}
+function rtShow(){if(!localStorage.getItem(RT_ON)){rtBtn("Sign in");rtSay("Off. Sign in with Google to keep your workouts on every device.");return}
+rtBtn("Sync now");rtSay(rtLast?"On. Last saved online "+rtStamp()+".":"On. Tap Sync now to save online.")}
+/* Google sign-in */
+(function(){try{var t=JSON.parse(sessionStorage.getItem(RT_TOK)||"null");if(t&&t.e>Date.now()){rtTok=t.t;rtExp=t.e}}catch(e){}})();
+function rtGis(){return new Promise(function(ok,no){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();
+var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=function(){ok()};s.onerror=function(){no(new Error("Could not load Google sign-in. Check your internet."))};document.head.appendChild(s)})}
+function rtInit(){return rtGis().then(function(){if(!rtTC)rtTC=google.accounts.oauth2.initTokenClient({client_id:RT_CLIENT_ID,scope:RT_SCOPE,callback:function(){}})})}
+function rtTake(r){rtTok=r.access_token;rtExp=Date.now()+(Number(r.expires_in||3600)-60)*1000;try{sessionStorage.setItem(RT_TOK,JSON.stringify({t:rtTok,e:rtExp}))}catch(e){}}
+function rtHas(){return !!rtTok&&Date.now()<rtExp}
+function rtAsk(prompt){return rtInit().then(function(){return new Promise(function(ok,no){var done=false;
+var tm=setTimeout(function(){if(done)return;done=true;no(new Error("Google's sign-in window didn't open. Allow pop-ups for this site and try again."))},30000);
+rtTC.callback=function(r){if(done)return;done=true;clearTimeout(tm);if(r.error)return no(new Error(r.error));
+if((r.scope||"").split(/\s+/).indexOf(RT_SCOPE)<0)return no(new Error("Google didn't give Drive access. Sign in again and keep the Drive box checked."));rtTake(r);ok()};
+rtTC.requestAccessToken({prompt:prompt})})})}
+/* Drive app storage */
+function rtH(x){var h={Authorization:"Bearer "+rtTok};for(var k in x)h[k]=x[k];return h}
+function rtFind(){if(rtFile)return Promise.resolve(rtFile);
+var q=new URLSearchParams({spaces:"appDataFolder",q:"name='"+RT_FILE+"'",fields:"files(id)",pageSize:"1"});
+return fetch("https://www.googleapis.com/drive/v3/files?"+q,{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive lookup failed ("+r.status+")");return r.json()}).then(function(j){var f=(j.files||[])[0];rtFile=f?f.id:null;return rtFile})}
+function rtPull(){return rtFind().then(function(id){if(!id)return null;return fetch("https://www.googleapis.com/drive/v3/files/"+id+"?alt=media",{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive read failed ("+r.status+")");return r.json().catch(function(){return null})})})}
+function rtPush(doc){var body=JSON.stringify(doc);return rtFind().then(function(id){
+if(id)return fetch("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",{method:"PATCH",headers:rtH({"Content-Type":"application/json"}),body:body}).then(function(r){if(!r.ok)throw new Error("Drive save failed ("+r.status+")")});
+var b="rt"+Date.now(),meta=JSON.stringify({name:RT_FILE,parents:["appDataFolder"]});
+var mp="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+return fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:rtH({"Content-Type":"multipart/related; boundary="+b}),body:mp}).then(function(r){if(!r.ok)throw new Error("Drive create failed ("+r.status+")");return r.json()}).then(function(j){rtFile=j.id})})}
+/* Merge two copies of one profile. Nothing is lost: lists are joined. */
+function rtIds(a,f){return(a||[]).map(function(x){return String(f(x))})}
+function rtUnion(a,b,f,dead){var m={},o=[];(a||[]).concat(b||[]).forEach(function(x){var k=String(f(x));if(dead.indexOf(k)>-1)return;if(!(k in m)){m[k]=o.length;o.push(x)}});return o}
+function rtMerge(L,R){L=L||{};R=R||{};var lt=L._t||0,rt=R._t||0,N=lt>=rt?L:R,O=N===L?R:L,out={};
+Object.keys(O).forEach(function(k){out[k]=O[k]});Object.keys(N).forEach(function(k){out[k]=N[k]});
+var dl=(L._dead||{}),dr=(R._dead||{}),dead={logs:[],plans:[],cd:[]};
+["logs","plans","cd"].forEach(function(k){dead[k]=(dl[k]||[]).concat(dr[k]||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000)});
+out._dead=dead;
+out.logs=rtUnion(N.logs,O.logs,function(x){return x.id},dead.logs).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+var mm={};(O.meas||[]).forEach(function(x){mm[x.date]=x});(N.meas||[]).forEach(function(x){var p=mm[x.date]||{},q={};for(var k in p)q[k]=p[k];for(var k2 in x)q[k2]=x[k2];mm[x.date]=q});
+out.meas=Object.keys(mm).sort().map(function(k){return mm[k]});
+if(N.plans||O.plans)out.plans=rtUnion(N.plans,O.plans,function(x){return x.id},dead.plans);
+if(N.cd||O.cd)out.cd=rtUnion(N.cd,O.cd,function(x){return String(x[0]).toLowerCase()},dead.cd);
+var a=L.drink,b=R.drink;if(a&&b&&a.date===b.date){var c={};[a.c||{},b.c||{}].forEach(function(z){for(var k in z)c[k]=Math.max(c[k]||0,z[k]||0)});out.drink={date:a.date,c:c}}
+else if(a||b)out.drink=!a?b:!b?a:(a.date>b.date?a:b);
+out._t=Math.max(lt,rt);if(!out.logs)out.logs=[];if(!out.meas)out.meas=[];return out}
+/* Note what this phone deleted since the last sync, so other phones drop it too. */
+function rtMarkDeleted(name,st){var seen=rtJ(RT_SEEN,{})[name];if(!seen)return st;st._dead=st._dead||{};
+[["logs",function(x){return x.id}],["plans",function(x){return x.id}],["cd",function(x){return String(x[0]).toLowerCase()}]].forEach(function(p){var have=rtIds(st[p[0]],p[1]);
+(seen[p[0]]||[]).forEach(function(k){if(have.indexOf(k)<0){st._dead[p[0]]=st._dead[p[0]]||[];if(st._dead[p[0]].indexOf(k)<0)st._dead[p[0]].push(k)}})});return st}
+function rtSync(){if(rtBusy){rtAgain=true;return Promise.resolve()}
+if(!localStorage.getItem(RT_ON))return Promise.resolve();
+if(!rtHas()){rtSay("Tap Sync now to reconnect to Google.");return Promise.resolve()}
+rtBusy=true;rtSay("Saving online...");
+return rtPull().then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
+(remote.profiles||[]).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+var data={},seen={};
+names.forEach(function(n){var loc=n===AP?S:rtJ(rtKey(n),null);if(loc)loc=rtMarkDeleted(n,JSON.parse(JSON.stringify(loc)));
+var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);data[n]=m;rtPut(rtKey(n),m);
+seen[n]={logs:rtIds(m.logs,function(x){return x.id}),plans:rtIds(m.plans,function(x){return x.id}),cd:rtIds(m.cd,function(x){return String(x[0]).toLowerCase()})}});
+var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
+S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
+return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);rtLast=Date.now();rtShow()})})
+.catch(function(e){if(/401|403/.test(e.message)){rtTok=null;rtExp=0;rtFile=null;rtSay("Google sign-in expired. Tap Sync now to reconnect.")}else rtSay("Not saved online yet: "+e.message+". Your data is still on this phone.")})
+.then(function(){rtBusy=false;if(rtAgain){rtAgain=false;rtSoon()}})}
+function rtSoon(){clearTimeout(rtTimer);rtTimer=setTimeout(function(){rtTimer=null;rtSync()},2000)}
+/* Every save on this phone also stamps the time and queues an online save. */
+var rtSave0=save;save=function(){S._t=Date.now();rtSave0();if(localStorage.getItem(RT_ON))rtSoon()};
+var rtMs0=document.getElementById("msave").onclick;document.getElementById("msave").onclick=function(){rtMs0();document.getElementById("md").value=iso(new Date())};
+document.getElementById("cbtn").onclick=function(){var first=!localStorage.getItem(RT_ON);
+var go=rtHas()?Promise.resolve():rtAsk(first?"consent":"");
+go.then(function(){localStorage.setItem(RT_ON,"1");return rtSync()}).catch(function(e){rtSay(e.message);if(first)rtShow()})};
+document.addEventListener("visibilitychange",function(){if(!rtHas())return;if(document.visibilityState==="visible")rtSync();else if(rtTimer){clearTimeout(rtTimer);rtTimer=null;rtSync()}});
+rtShow();if(localStorage.getItem(RT_ON)&&rtHas())rtSync();
 </script>
 </body>
 </html>
