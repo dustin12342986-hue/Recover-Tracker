@@ -289,7 +289,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen2",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -346,10 +346,11 @@ function rtMarkDeleted(name,st){var seen=rtJ(RT_SEEN,{})[name];if(!seen)return s
 (seen[p[0]]||[]).forEach(function(k){if(have.indexOf(k)<0){st._dead[p[0]]=st._dead[p[0]]||[];if(st._dead[p[0]].indexOf(k)<0)st._dead[p[0]].push(k)}})});return st}
 /* Drive inbox: read new or changed files in the "Recovery Tracker Inbox" folder. */
 function rtDq(q,f){return fetch("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:q,fields:f,pageSize:"100",spaces:"drive"}),{headers:rtH({})}).then(function(r){if(!r.ok)throw new Error("Drive inbox lookup failed ("+r.status+")");return r.json()}).then(function(j){return j.files||[]})}
-function rtInbox(){if(!rtHasRO())return Promise.resolve([]);var seen=rtJ(RT_INSEEN,{});
-return rtDq("name='"+RT_INBOX+"' and mimeType='application/vnd.google-apps.folder' and trashed=false","files(id)").then(function(fs){
+var rtInMsg="";
+function rtInbox(){rtInMsg="";if(!rtHasRO())return Promise.resolve([]);var seen=rtJ(RT_INSEEN,{});
+return rtDq("name='"+RT_INBOX+"' and mimeType='application/vnd.google-apps.folder' and trashed=false","files(id)").then(function(fs){if(!fs.length)rtInMsg="No folder named Recovery Tracker Inbox in the Google account you signed in with.";
 return Promise.all(fs.map(function(f){return rtDq("'"+f.id+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'","files(id,name,mimeType,modifiedTime)")}))}).then(function(ls){
-var files=[].concat.apply([],ls).filter(function(f){return seen[f.id]!==f.modifiedTime});
+var all=[].concat.apply([],ls),files=all.filter(function(f){return seen[f.id]!==f.modifiedTime});if(ls.length&&!files.length)rtInMsg="Drive inbox checked: "+(all.length?"nothing new.":"the folder is empty.");
 return Promise.all(files.map(function(f){var g=f.mimeType==="application/vnd.google-apps.document";
 var u="https://www.googleapis.com/drive/v3/files/"+f.id+(g?"/export?mimeType=text%2Fplain":"?alt=media");
 return fetch(u,{headers:rtH({})}).then(function(r){return r.ok?r.text():null}).then(function(t){var d=null;
@@ -362,10 +363,10 @@ if(!localStorage.getItem(RT_ON))return Promise.resolve();
 if(!rtHas()){rtSay("Tap Sync now to reconnect to Google.");return Promise.resolve()}
 rtBusy=true;rtSay("Saving online...");
 var inbox=[];
-return rtInbox().catch(function(){return[]}).then(function(x){inbox=x;return rtPull()}).then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
+return rtInbox().catch(function(e){rtInMsg="Drive inbox not read: "+e.message+".";return[]}).then(function(x){inbox=x;return rtPull()}).then(function(remote){remote=remote||{};var rd=remote.data||{},names=PR.slice();
 (remote.profiles||[]).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
 inbox.forEach(function(it){var d=it.d;if(d&&d.data&&d.profiles)d=d.data[d.profiles[0]];it.d=d;if(!d||typeof d!=="object"||(!Array.isArray(d.logs)&&!Array.isArray(d.meas))){it.d=null;return}
-it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():(names.indexOf("Me")>-1?"Me":AP);if(names.indexOf(it.p)<0)names.push(it.p)});
+it.p=typeof d.profile==="string"&&d.profile.trim()?d.profile.trim():AP;if(names.indexOf(it.p)<0)names.push(it.p)});
 var data={},seen={};
 names.forEach(function(n){var loc=n===AP?S:rtJ(rtKey(n),null);if(loc)loc=rtMarkDeleted(n,JSON.parse(JSON.stringify(loc)));
 var m=loc&&rd[n]?rtMerge(loc,rd[n]):(loc||rd[n]);inbox.forEach(function(it){if(it.d&&it.p===n)m=rtAddInc(m,it.d)});if(!m)m={logs:[],meas:[]};data[n]=m;rtPut(rtKey(n),m);
@@ -373,7 +374,8 @@ seen[n]={logs:rtIds(m.logs,function(x){return x.id}),plans:rtIds(m.plans,functio
 var added=names.length!==PR.length,before=JSON.stringify(S);PR=names;saveP();
 S=data[AP]||S;if(!S.logs)S.logs=[];if(!S.meas)S.meas=[];if(added)renderProf();if(added||JSON.stringify(S)!==before)renderAll();
 return rtPush({app:"recovery-tracker",v:1,updatedAt:Date.now(),profiles:names,data:data}).then(function(){rtPut(RT_SEEN,seen);var is=rtJ(RT_INSEEN,{}),got=0;inbox.forEach(function(it){if(it.mt){is[it.id]=it.mt;if(it.d)got++}});rtPut(RT_INSEEN,is);rtLast=Date.now();rtShow();
-if(got)rtSay("On. Added "+got+" file"+(got>1?"s":"")+" from your Drive inbox. Saved online "+rtStamp()+".");else if(!rtHasRO())rtSay(document.getElementById("cst").textContent+" Drive inbox is off: tap Sync now and allow Drive viewing to turn it on.")})})
+var bad=inbox.filter(function(it){return it.mt&&!it.d}).length;
+if(got)rtSay("On. Added "+got+" file"+(got>1?"s":"")+" from your Drive inbox to "+(AP==="Me"?"your profile":"the "+AP+" profile")+". Saved online "+rtStamp()+".");else if(bad)rtSay("On. Saved online "+rtStamp()+". "+bad+" file"+(bad>1?"s":"")+" in your Drive inbox couldn't be read.");else if(rtInMsg)rtSay("On. Saved online "+rtStamp()+". "+rtInMsg);else if(!rtHasRO())rtSay(document.getElementById("cst").textContent+" Drive inbox is off: tap Sync now and allow Drive viewing to turn it on.")})})
 .catch(function(e){if(/401|403/.test(e.message)){rtTok=null;rtExp=0;rtFile=null;rtSay("Google sign-in expired. Tap Sync now to reconnect.")}else rtSay("Not saved online yet: "+e.message+". Your data is still on this phone.")})
 .then(function(){rtBusy=false;if(rtAgain){rtAgain=false;rtSoon()}})}
 function rtSoon(){clearTimeout(rtTimer);rtTimer=setTimeout(function(){rtTimer=null;rtSync()},2000)}
