@@ -121,12 +121,19 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <div><label for="mt">Waist (in)</label><input id="mt" type="number" step="0.25" inputmode="decimal"></div>
 <div><label for="mh">Hips (in)</label><input id="mh" type="number" step="0.25" inputmode="decimal"></div>
 </div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:500">More readings from your scale</summary><div class="g2" style="margin-top:8px"><div><label for="mx_bodyfat">Body fat (%)</label><input id="mx_bodyfat" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_muscle">Muscle mass (lb)</label><input id="mx_muscle" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_fatlb">Fat (lb)</label><input id="mx_fatlb" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_musclepct">Muscle (%)</label><input id="mx_musclepct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skeletal">Skeletal muscle (lb)</label><input id="mx_skeletal" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_skelpct">Skeletal muscle (%)</label><input id="mx_skelpct" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_bone">Bone (lb)</label><input id="mx_bone" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_water">Body water (%)</label><input id="mx_water" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_protein">Protein (%)</label><input id="mx_protein" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_lean">Lean body mass (lb)</label><input id="mx_lean" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_subq">Subcutaneous fat (%)</label><input id="mx_subq" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_visceral">Visceral fat</label><input id="mx_visceral" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmi">BMI</label><input id="mx_bmi" type="number" step="0.1" inputmode="decimal"></div><div><label for="mx_metage">Metabolic age</label><input id="mx_metage" type="number" step="1" inputmode="decimal"></div><div><label for="mx_bmr">BMR (kcal)</label><input id="mx_bmr" type="number" step="1" inputmode="decimal"></div></div></details>
 <button class="btn" id="msave" type="button">Save measurements</button>
 </div>
 <div class="card"><h2>Progress</h2><div class="scroll" id="mtable"></div></div>
 <div class="card"><h2>Backup</h2>
 <p class="sub">Copy this text somewhere safe. Clearing your browser data erases the tracker.</p>
-<textarea id="exp" rows="3" readonly></textarea></div>
+<textarea id="exp" rows="3" readonly></textarea>
+<p style="margin:14px 0 4px"><label for="imp">Add from a backup</label></p>
+<p class="sub" style="margin:0 0 6px">Paste backup text or choose a backup file. It adds to what you have and never removes anything.</p>
+<input id="impf" type="file" accept=".json,.txt,application/json,text/plain" style="margin-bottom:6px">
+<textarea id="imp" rows="3" placeholder="Paste backup text here"></textarea>
+<button class="btn" id="impb" type="button">Add to tracker</button>
+<p class="sub" id="impm" style="margin:8px 0 0"></p></div>
 </section>
 
 <section id="drink">
@@ -146,6 +153,7 @@ var T={"Lifting":{g:[],i:"moderate"},"Pilates":{g:["core","glutes","hamstrings"]
 var RANK={light:1,moderate:2,heavy:3};
 var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
 (function(){var d=document.createElement("datalist");d.id="exlist";Object.keys(EX).forEach(function(k){var o=document.createElement("option");o.value=k;d.appendChild(o)});document.body.appendChild(d)})();
+var MX=[["bodyfat","Body fat %"],["muscle","Muscle lb"],["fatlb","Fat lb"],["musclepct","Muscle %"],["skeletal","Skeletal muscle lb"],["skelpct","Skeletal muscle %"],["bone","Bone lb"],["water","Body water %"],["protein","Protein %"],["lean","Lean mass lb"],["subq","Subcutaneous fat %"],["visceral","Visceral fat"],["bmi","BMI"],["metage","Metabolic age"],["bmr","BMR kcal"]];
 var K="recovery_tracker_v1",S={logs:[],meas:[]};
 var cur={type:"Lifting",groups:[],inten:"moderate",lifts:[]};
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -210,9 +218,10 @@ function renderG(){var c={},lk={};Object.keys(EX).forEach(function(k){lk[k.toLow
 S.logs.forEach(function(l){var d=days(l.date);if(d<0||d>=7)return;(l.lifts||[]).forEach(function(x){(lk[x.ex.trim().toLowerCase()]||[]).forEach(function(g){c[g]=(c[g]||0)+1})})});
 document.getElementById("gsets").innerHTML=G.filter(function(g){return c[g[0]]}).map(function(g){return'<div class="row"><div>'+g[1]+'</div><b>'+c[g[0]]+' sets</b></div>'}).join("")||'<p class="empty">Log lifts from the exercise list to see sets per muscle group.</p>'}
 function renderBody(){var M=S.meas.slice().sort(function(a,b){return a.date<b.date?1:-1});
-document.getElementById("mtable").innerHTML=M.length?'<table><tr><th>Date</th><th>Weight</th><th>Bust</th><th>Waist</th><th>Hips</th></tr>'+M.map(function(m,i){var p=M[i+1]||{};
+var XC=MX.filter(function(x){return M.some(function(m){return m[x[0]]!==undefined})});
+document.getElementById("mtable").innerHTML=M.length?'<table><tr><th>Date</th><th>Weight</th><th>Bust</th><th>Waist</th><th>Hips</th>'+XC.map(function(x){return'<th>'+x[1]+'</th>'}).join("")+'</tr>'+M.map(function(m,i){var p=M[i+1]||{};
 function c(f){return(m[f]===undefined?"–":m[f])+" "+delta(m[f],p[f])}
-return'<tr><td>'+m.date+'</td><td>'+c("weight")+'</td><td>'+c("bust")+'</td><td>'+c("waist")+'</td><td>'+c("hips")+'</td></tr>'}).join("")+'</table>':'<p class="empty">Add your first measurements above.</p>';
+return'<tr><td>'+m.date+'</td><td>'+c("weight")+'</td><td>'+c("bust")+'</td><td>'+c("waist")+'</td><td>'+c("hips")+'</td>'+XC.map(function(x){return'<td>'+c(x[0])+'</td>'}).join("")+'</tr>'}).join("")+'</table>':'<p class="empty">Add your first measurements above.</p>';
 document.getElementById("exp").value=JSON.stringify(S)}
 function renderAll(){renderToday();renderRecent();renderStats();renderBody();renderForm();renderDrink();renderPlan()}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id===b.dataset.t)})}});
@@ -223,8 +232,8 @@ S.logs.push({id:Date.now(),date:d,type:cur.type,groups:cur.groups.slice(),intens
 save();cur.lifts=[];document.getElementById("note").value="";renderAll();
 document.querySelector('nav button[data-t="today"]').click()};
 document.getElementById("msave").onclick=function(){var m={date:document.getElementById("md").value||iso(new Date())};
-[["weight","mw"],["bust","mb"],["waist","mt"],["hips","mh"]].forEach(function(p){var v=parseFloat(document.getElementById(p[1]).value);if(!isNaN(v))m[p[0]]=v;document.getElementById(p[1]).value=""});
-if(Object.keys(m).length>1){S.meas=S.meas.filter(function(x){return x.date!==m.date});S.meas.push(m);save();renderBody()}};
+[["weight","mw"],["bust","mb"],["waist","mt"],["hips","mh"]].concat(MX.map(function(x){return[x[0],"mx_"+x[0]]})).forEach(function(p){var v=parseFloat(document.getElementById(p[1]).value);if(!isNaN(v))m[p[0]]=v;document.getElementById(p[1]).value=""});
+if(Object.keys(m).length>1){var o=S.meas.filter(function(x){return x.date===m.date})[0]||{};for(var k in o)if(!(k in m))m[k]=o[k];S.meas=S.meas.filter(function(x){return x.date!==m.date});S.meas.push(m);save();renderBody()}};
 var DR=[["Plain water",99,0],["Ginger tea",3,0],["Chamomile tea",3,0],["Throat Coat tea",2,0],["Cucumber coconut agua fresca",2,0],["Electrolyte water",1,1],["Athletic Greens",1,1],["Perfect Amino",1,1],["Collagen",1,1]];
 var pick=null;
 function getDR(){return DR.concat(S.cd||[])}
@@ -355,6 +364,20 @@ var go=rtHas()?Promise.resolve():rtAsk(first?"consent":"");
 go.then(function(){localStorage.setItem(RT_ON,"1");return rtSync()}).catch(function(e){rtSay(e.message);if(first)rtShow()})};
 document.addEventListener("visibilitychange",function(){if(!rtHas())return;if(document.visibilityState==="visible")rtSync();else if(rtTimer){clearTimeout(rtTimer);rtTimer=null;rtSync()}});
 rtShow();if(localStorage.getItem(RT_ON)&&rtHas())rtSync();
+</script>
+<script>
+/* ADD FROM A BACKUP (added Dec 27, 2026): joins a pasted or chosen backup into
+   the current profile. Uses the same merge as online saving, so nothing that
+   is already here is removed or overwritten. */
+function rtImport(txt){var m=document.getElementById("impm"),d;
+try{d=JSON.parse(txt)}catch(e){m.textContent="That text isn't a backup. Copy the whole backup and try again.";return}
+if(d&&d.data&&d.profiles)d=d.data[AP]||d.data[d.profiles[0]]||{};
+if(!d||typeof d!=="object"||(!Array.isArray(d.logs)&&!Array.isArray(d.meas))){m.textContent="No workouts or measurements found in that backup.";return}
+var nl=S.logs.length,nm=S.meas.length,inc=JSON.parse(JSON.stringify(d));inc._t=0;delete inc._dead;
+var out=rtMerge(S,inc);out._dead=S._dead||out._dead;S=out;save();renderAll();
+m.textContent="Added "+(S.logs.length-nl)+" workouts and "+Math.max(0,S.meas.length-nm)+" new measurement dates.";document.getElementById("imp").value=""}
+document.getElementById("impb").onclick=function(){rtImport(document.getElementById("imp").value.trim())};
+document.getElementById("impf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById("imp").value=String(r.result||"");rtImport(String(r.result||"").trim())};r.readAsText(f);this.value=""};
 </script>
 </body>
 </html>
