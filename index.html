@@ -131,6 +131,7 @@ th{font-weight:500;color:var(--mute);border-top:0}
 <div class="g2"><div><label for="sd">Date</label><input id="sd" type="date"></div><div><label for="sg">How close (in)</label><input id="sg" type="number" step="0.25" inputmode="decimal" placeholder="Gap left"></div></div>
 <p style="margin:10px 0 0"><label>Warmed up first</label></p><div class="chips" id="swarm"></div>
 <label>Any strain</label><div class="chips" id="sstrain"></div>
+<label>Forehead reached knee</label><div class="chips" id="sknee"></div>
 <label for="sr">Routine</label><input id="sr" placeholder="Cat-cow, plow, seated fold">
 <p style="margin:10px 0 4px"><label for="sn">Notes</label></p><textarea id="sn" rows="2"></textarea>
 <button class="btn" id="ssave" type="button">Save stretch session</button>
@@ -307,7 +308,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 27 update 12",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 28 update 13",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -435,24 +436,25 @@ document.getElementById("impf").onchange=function(){var f=this.files&&this.files
 <script>
 /* DEEP BACK STRETCHES (added Dec 27, 2026): a simple session log kept in S.stretch,
    saved on the phone and online like everything else. */
-var sc={warm:"",strain:"none"};
+var sc={warm:"",strain:"none",rk:false,lk:false};
 function schips(id,items,isOn,fn){var c=document.getElementById(id);c.innerHTML="";items.forEach(function(it){var b=document.createElement("button");b.type="button";b.className="chip"+(isOn(it[0])?" on":"");b.textContent=it[1];b.onclick=function(){fn(it[0]);renderStretch()};c.appendChild(b)})}
 function renderStretch(){
 schips("swarm",[["sauna","Sauna"],["steam","Steam"],["shower","Hot shower"],["no","No"]],function(k){return sc.warm===k},function(k){sc.warm=sc.warm===k?"":k});
 schips("sstrain",[["none","None"],["mild","Mild"],["sharp","Sharp"]],function(k){return sc.strain===k},function(k){sc.strain=k});
+schips("sknee",[["rk","Right side"],["lk","Left side"]],function(k){return !!sc[k]},function(k){sc[k]=!sc[k]});
 var L=(S.stretch||[]).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
 var nm={sauna:"sauna",steam:"steam",shower:"hot shower",no:"no warm-up"};
 document.getElementById("slist").innerHTML=L.length?L.slice(0,12).map(function(x,i){var nx=L.slice(i+1).filter(function(y){return y.gap!==undefined})[0];
 var d=x.gap!==undefined&&nx?Math.round((x.gap-nx.gap)*100)/100:null;
 var dt=d===null?"":d<0?' <span class="dn">'+d+'</span>':d>0?' <span class="eq">+'+d+'</span>':' <span class="eq">0</span>';
-var bits=[x.warm?nm[x.warm]:"",x.strain&&x.strain!=="none"?x.strain+" strain":"",x.routine||"",x.note||""].filter(Boolean).map(esc).join(" · ");
+var bits=[(x.rk||x.lk)?"reached knee: "+[x.rk?"right":"",x.lk?"left":""].filter(Boolean).join(" and "):"",x.warm?nm[x.warm]:"",x.strain&&x.strain!=="none"?x.strain+" strain":"",x.routine||"",x.note||""].filter(Boolean).map(esc).join(" · ");
 return'<div class="row"><div>'+esc(x.date)+(x.gap!==undefined?' · '+x.gap+' in'+dt:'')+'<small>'+(bits||"Session logged")+'</small></div><button class="x" data-sx="'+x.id+'" aria-label="Delete session">&times;</button></div>'}).join(""):'<p class="empty">Log your first stretch session above.</p>';
 document.querySelectorAll("#slist [data-sx]").forEach(function(b){b.onclick=function(){S.stretch=(S.stretch||[]).filter(function(x){return String(x.id)!==b.dataset.sx});save();renderStretch()}})}
 document.getElementById("ssave").onclick=function(){var x={id:Date.now(),date:document.getElementById("sd").value||iso(new Date())};
-var g=parseFloat(document.getElementById("sg").value);if(!isNaN(g))x.gap=g;if(sc.warm)x.warm=sc.warm;x.strain=sc.strain;
+var g=parseFloat(document.getElementById("sg").value);if(!isNaN(g))x.gap=g;if(sc.warm)x.warm=sc.warm;x.strain=sc.strain;if(sc.rk)x.rk=true;if(sc.lk)x.lk=true;
 var r=document.getElementById("sr").value.trim(),n=document.getElementById("sn").value.trim();if(r)x.routine=r;if(n)x.note=n;
 S.stretch=S.stretch||[];S.stretch.push(x);save();
-["sg","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none"};renderStretch()};
+["sg","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none",rk:false,lk:false};renderStretch()};
 document.getElementById("sd").value=iso(new Date());
 var rtRA0=renderAll;renderAll=function(){rtRA0();renderStretch()};renderStretch();
 </script>
