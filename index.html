@@ -113,6 +113,17 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 
 <section id="eat">
 <div class="card"><h2>Protein today</h2><div id="eatsum"></div><div id="eatlog"></div></div>
+<div class="card"><h2>What's in my fridge</h2>
+<p class="sub" style="margin:0 0 8px">Take a photo of the fridge, each drawer and the freezer. Claude lists the food, then suggests meals from it. Photos aren't saved.</p>
+<label class="btn ghost" for="frf" style="display:inline-block;cursor:pointer">Add photos</label>
+<input id="frf" type="file" accept="image/*" capture="environment" multiple style="display:none">
+<span id="frn" class="sub" style="margin-left:8px"></span>
+<button class="btn" id="frgo" type="button">Read my photos</button>
+<p class="sub" id="frmsg" style="margin:8px 0 0" role="status"></p>
+<div id="frlist" style="margin-top:8px"></div>
+<div class="g3" style="grid-template-columns:1fr auto;margin-top:6px"><input id="frnew" placeholder="Add an item"><button class="btn ghost" id="fradd" type="button">Add</button></div>
+<button class="btn" id="frideas" type="button">Meal ideas from my food</button>
+<div id="frout" style="margin-top:8px"></div></div>
 <div class="card"><h2>Meal plan</h2><p class="sub" style="margin:0 0 6px">Pick a day. Tap Ate it to add the meal to today.</p>
 <div class="chips" id="eatdays"></div><div id="eatplan"></div></div>
 <div class="card"><h2>Add a food</h2><div id="eatfoods"></div>
@@ -329,7 +340,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 16",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 14",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -669,6 +680,33 @@ var open=[].map.call(document.querySelectorAll("#after details[open]"),function(
 document.getElementById("after").innerHTML=AW.map(function(a){return'<div class="row" style="gap:10px"><div>'+a[1]+'<small>'+a[2]+'</small><details data-k="'+a[0]+'"'+(open.indexOf(a[0])>-1?' open':'')+'><summary style="cursor:pointer;font-size:14px;color:var(--accent);padding:4px 0">How to</summary><ul style="margin:4px 0;padding-left:18px;font-size:14px">'+a[3].map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul></details></div>'+(D[a[0]]?'<span style="color:var(--mute);font-size:14px">Done</span>':'<button class="btn ghost" type="button" style="flex:none" data-aw="'+a[0]+'">Done</button>')+'</div>'}).join("");
 document.querySelectorAll("#after [data-aw]").forEach(function(b){b.onclick=function(){var k=b.dataset.aw;tState().done[k]=true;S.todoHist=S.todoHist||{};S.todoHist[t]=S.todoHist[t]||{};S.todoHist[t][k]=true;save();renderAfter()}})}
 var awRT0=renderTodo;renderTodo=function(){awRT0();renderAfter()};renderAfter();
+</script>
+<script>
+/* WHAT'S IN MY FRIDGE (added Dec 30, 2026): photos are shrunk on the phone,
+   read by Claude through the Blue Bonnet Worker, and turned into a food list
+   (S.pantry) and meal ideas (S.ideas). Photos are never stored. */
+var FR_URL="https://blue-bonnet-app-proxy.dustin12342986.workers.dev",frPics=[];
+function frShrink(file){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=1024,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.7).split(",")[1])};im.onerror=function(){no(new Error("That photo couldn't be opened."))};im.src=r.result};r.onerror=function(){no(new Error("That photo couldn't be read."))};r.readAsDataURL(file)})}
+function frAsk(system,content,max){return fetch(FR_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:system,max_tokens:max||1200,messages:[{role:"user",content:content}]})}).then(function(r){return r.json().then(function(j){if(!r.ok||j.error)throw new Error((j.error&&(j.error.message||j.error))||("error "+r.status));return j})}).then(function(j){var t=((j.content||[]).filter(function(c){return c.type==="text"}).map(function(c){return c.text}).join("\n"));var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Claude's answer couldn't be read.");return JSON.parse(t.slice(a,b+1))})}
+function frSay(t){document.getElementById("frmsg").textContent=t}
+function renderFridge(){var P=S.pantry||{items:[]},L=P.items||[];
+document.getElementById("frn").textContent=frPics.length?frPics.length+" photo"+(frPics.length>1?"s":"")+" ready":"";
+document.getElementById("frlist").innerHTML=L.length?'<p class="sub" style="margin:0 0 4px">Your food'+(P.date?", from "+esc(P.date):"")+'</p>'+L.map(function(x,i){return'<div class="row"><div>'+esc(x.n)+(x.q?'<small>'+esc(x.q)+'</small>':'')+'</div><button class="x" type="button" data-fr="'+i+'" aria-label="Remove '+esc(x.n)+'">&times;</button></div>'}).join(""):'<p class="empty">No food list yet. Add photos, or type items below.</p>';
+document.querySelectorAll("#frlist [data-fr]").forEach(function(b){b.onclick=function(){S.pantry.items.splice(+b.dataset.fr,1);save();renderFridge()}});
+var I=S.ideas||[];document.getElementById("frout").innerHTML=I.map(function(x,i){return'<div class="row"><div>'+esc(x.n)+'<small>'+esc(x.how||"")+'</small><small>'+(x.p?eatR(x.p)+' g protein':'')+(x.k?' · about '+eatR(x.k)+' cal':'')+(x.need?' · you\'d need: '+esc(x.need):'')+'</small></div><button class="btn ghost" type="button" data-fi="'+i+'">Add</button></div>'}).join("");
+document.querySelectorAll("#frout [data-fi]").forEach(function(b){b.onclick=function(){var x=S.ideas[+b.dataset.fi];eatPut(x.n,+x.p||0,+x.k||0);frSay("Added "+x.n+" to today.")}})}
+document.getElementById("frf").onchange=function(){var fs=[].slice.call(this.files||[]);this.value="";if(!fs.length)return;frSay("Getting photos ready...");
+Promise.all(fs.map(frShrink)).then(function(a){frPics=frPics.concat(a).slice(-8);frSay(frPics.length>=8?"8 photos is the most per scan.":"Add more, or tap Read my photos.");renderFridge()}).catch(function(e){frSay(e.message)})};
+document.getElementById("frgo").onclick=function(){if(!frPics.length){frSay("Add a photo first.");return}var b=this;b.disabled=true;frSay("Reading your photos. This can take a little while...");
+var content=frPics.map(function(d){return{type:"image",source:{type:"base64",media_type:"image/jpeg",data:d}}}).concat([{type:"text",text:"These photos show the inside of one fridge, its drawers and the freezer. List every food item you can see."}]);
+frAsk('You list the food visible in fridge, drawer and freezer photos. Combine the same item seen in more than one photo. Give each item a short common name and a rough amount. Skip anything you cannot identify. Reply with JSON only, no other text: {"items":[{"n":"name","q":"rough amount"}]}',content,1200).then(function(j){var it=(j.items||[]).filter(function(x){return x&&x.n}).map(function(x){return{n:String(x.n).slice(0,60),q:String(x.q||"").slice(0,40)}});
+S.pantry={date:iso(new Date()),items:it};frPics=[];save();frSay("Found "+it.length+" items. Fix anything that's wrong, then tap Meal ideas.");renderFridge()}).catch(function(e){frSay("That didn't work: "+e.message+". Try again in a moment.")}).then(function(){b.disabled=false})};
+document.getElementById("fradd").onclick=function(){var n=document.getElementById("frnew").value.trim();if(!n)return;S.pantry=S.pantry||{date:iso(new Date()),items:[]};S.pantry.items.push({n:n.slice(0,60),q:""});document.getElementById("frnew").value="";save();renderFridge()};
+document.getElementById("frideas").onclick=function(){var L=(S.pantry&&S.pantry.items)||[];if(!L.length){frSay("Add your food first.");return}var b=this;b.disabled=true;frSay("Thinking up meals...");
+var s=eatSum(eatToday()),g=eatGoal(),left=Math.max(0,g.p-s.p);
+frAsk('You suggest simple meals from food someone already has. They eat pescatarian: no meat or poultry; fish about 2 or 3 times a week, so most ideas should use tofu, tempeh, eggs, dairy, beans or lentils. They are leaning out while keeping muscle, so favor high protein and sensible calories. Reply with JSON only, no other text: {"ideas":[{"n":"meal name","how":"one or two short sentences","p":grams_protein,"k":calories,"need":"anything missing, or empty"}]}',
+[{type:"text",text:"Food I have: "+L.map(function(x){return x.n+(x.q?" ("+x.q+")":"")}).join(", ")+". Protein I still need today: "+left+" g. Give 4 meal ideas that use mostly this food."}],1200).then(function(j){S.ideas=(j.ideas||[]).filter(function(x){return x&&x.n}).slice(0,6).map(function(x){return{n:String(x.n).slice(0,80),how:String(x.how||"").slice(0,240),p:Math.max(0,+x.p||0),k:Math.max(0,+x.k||0),need:String(x.need||"").slice(0,120)}});save();frSay(S.ideas.length?"Tap Add on a meal when you eat it.":"No ideas came back. Try again.");renderFridge()}).catch(function(e){frSay("That didn't work: "+e.message+". Try again in a moment.")}).then(function(){b.disabled=false})};
+var frRA0=renderAll;renderAll=function(){frRA0();renderFridge()};renderFridge();
 </script>
 </body>
 </html>
