@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Recovery Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b2a5e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="description" content="A free, private workout, recovery, measurement and drink tracker. All data stays in your browser.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap">
 <style>
@@ -340,7 +344,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 14",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 15",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -708,5 +712,6 @@ frAsk('You suggest simple meals from food someone already has. They eat pescatar
 [{type:"text",text:"Food I have: "+L.map(function(x){return x.n+(x.q?" ("+x.q+")":"")}).join(", ")+". Protein I still need today: "+left+" g. Give 4 meal ideas that use mostly this food."}],1200).then(function(j){S.ideas=(j.ideas||[]).filter(function(x){return x&&x.n}).slice(0,6).map(function(x){return{n:String(x.n).slice(0,80),how:String(x.how||"").slice(0,240),p:Math.max(0,+x.p||0),k:Math.max(0,+x.k||0),need:String(x.need||"").slice(0,120)}});save();frSay(S.ideas.length?"Tap Add on a meal when you eat it.":"No ideas came back. Try again.");renderFridge()}).catch(function(e){frSay("That didn't work: "+e.message+". Try again in a moment.")}).then(function(){b.disabled=false})};
 var frRA0=renderAll;renderAll=function(){frRA0();renderFridge()};renderFridge();
 </script>
+<script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 </body>
 </html>
