@@ -68,6 +68,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 
 <section id="today" class="on">
 <div class="card" id="todocard"><h2>Still to do today</h2><div id="todo"></div></div>
+<div class="card" id="aftercard" style="display:none"><h2>After your workout</h2><div id="after"></div></div>
 <div class="card"><h2>This week</h2><div id="week2"></div></div>
 <div class="card">
 <svg class="fig" id="fig" viewBox="0 0 400 290" role="img" aria-label="Front and back muscle recovery map"></svg>
@@ -328,7 +329,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 15",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 16",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -656,6 +657,18 @@ if(L.food||R.food){var dead=(L.foodDead||[]).concat(R.foodDead||[]).filter(funct
 [L.food||{},R.food||{}].forEach(function(z){Object.keys(z).forEach(function(d){o[d]=rtUnion(o[d],z[d],function(x){return x.id},dead)})});out.food=o;out.foodDead=dead}return out};
 var eatSw0=switchP;switchP=function(){eatSaid="";eatSw0()};
 var eatRA0=renderAll;renderAll=function(){eatRA0();renderEat()};renderEat();
+</script>
+<script>
+/* AFTER YOUR WORKOUT (added Dec 30, 2026): shows on Today once a lifting
+   workout is logged for today. Done is kept with the other daily items. */
+var AW=[["after_pump","Pump session","5 rounds, about 15 minutes",["Use the gauge, not a pump count. Give 2 or 3 slow squeezes, wait 5 seconds, repeat until you reach your number.","Start at 2 PSI (4 inHg). Stay at or under 4 PSI (8 inHg).","Hold 2 minutes, let all the pressure out for 1 minute. That is 1 round.","No ring during these.","Slightly cool or bluish skin during a hold is normal. Stop for pain, numbness, dark purple skin, or color that does not come back after you release. If you see bruising or red dots, skip it until they are gone, then use less pressure."]],
+["after_pf","Pelvic floor","10 slow, 10 quick",["Slow: squeeze like you are stopping pee, hold 5 seconds, fully let go for 5 seconds. Do 10.","Quick: squeeze and let go. Do 10.","Finish with 5 slow belly breaths, letting everything relax.","Keep breathing, and keep your butt and thighs loose. Ease off if you get pelvic pain."]]];
+function renderAfter(){var t=iso(new Date()),on=S.logs.some(function(l){return l.date===t&&l.type==="Lifting"&&!/^Plan: (Daily|Deep)/i.test(l.note||"")}),D=tState().done;
+document.getElementById("aftercard").style.display=on?"":"none";if(!on)return;
+var open=[].map.call(document.querySelectorAll("#after details[open]"),function(d){return d.dataset.k});
+document.getElementById("after").innerHTML=AW.map(function(a){return'<div class="row" style="gap:10px"><div>'+a[1]+'<small>'+a[2]+'</small><details data-k="'+a[0]+'"'+(open.indexOf(a[0])>-1?' open':'')+'><summary style="cursor:pointer;font-size:14px;color:var(--accent);padding:4px 0">How to</summary><ul style="margin:4px 0;padding-left:18px;font-size:14px">'+a[3].map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul></details></div>'+(D[a[0]]?'<span style="color:var(--mute);font-size:14px">Done</span>':'<button class="btn ghost" type="button" style="flex:none" data-aw="'+a[0]+'">Done</button>')+'</div>'}).join("");
+document.querySelectorAll("#after [data-aw]").forEach(function(b){b.onclick=function(){var k=b.dataset.aw;tState().done[k]=true;S.todoHist=S.todoHist||{};S.todoHist[t]=S.todoHist[t]||{};S.todoHist[t][k]=true;save();renderAfter()}})}
+var awRT0=renderTodo;renderTodo=function(){awRT0();renderAfter()};renderAfter();
 </script>
 </body>
 </html>
