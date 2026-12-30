@@ -328,7 +328,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 14",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 15",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -614,19 +614,36 @@ function eatTot(items){return items.reduce(function(a,i){var f=EF[i[0]];return{p
 var eatSeq=0;
 function eatPut(n,p,k){var t=iso(new Date());S.food=S.food||{};S.food[t]=S.food[t]||[];S.food[t].push({id:Date.now()+"-"+(eatSeq++)+"-"+Math.floor(Math.random()*1e4),n:n,p:eatR(p),k:eatR(k)});save();renderEat()}
 function eatQ(q){var w=Math.floor(q),f=q-w,m={"0.25":"1/4","0.5":"1/2","0.75":"3/4"}[String(f)]||"";return w?(w+(m?" "+m:"")):m}
+/* Encouragement: one line per meal. Muscle lines use what was logged today,
+   yesterday or two days ago, since rebuilding stays raised for about 48 hours. */
+var EN={chest:"chest",back:"back",shoulders:"shoulders",arms:"arms",core:"abs",glutes:"glutes",quads:"quads",hamstrings:"hamstrings"};
+var EM=["You trained your MUSCLE WHEN and the rebuild is still on. Feed it.","You put the work in on your MUSCLE WHEN. This is what it grows from.","You pumped up your MUSCLE WHEN. This meal helps you keep some of it."];
+var EB=["Good blood flow food. Eat like this all the time and your erections get the benefit too.","What's good for your heart is good for your hard-on. This plate is both.","Better blood flow, better pump, in the gym and in bed. It builds up meal by meal.","Men who eat like this tend to have fewer erection problems. Dig in."];
+var EC=["Carbs in the tank. Fuller muscles and a better pump next workout.","Fuel now, heavier weights next session.","Eat this so your next workout feels strong, not flat."];
+var EL=["Plenty of protein, sensible calories. This is how the abs come out and the muscle stays.","This keeps you full and keeps the size while you lean out.","Another brick in the V-taper.","Stage shape is made at this table. Go eat."];
+function eatWorked(){var o=[],seen={};S.logs.filter(function(l){var d=days(l.date);return d>=0&&d<=2&&l.type==="Lifting"}).sort(function(a,b){return a.date<b.date?1:-1}).forEach(function(l){var d=days(l.date);(l.groups||[]).forEach(function(g){if(EN[g]&&!seen[g]){seen[g]=1;o.push([EN[g],d===0?"today":d===1?"yesterday":"two days ago"])}})});return o}
+/* Four meals: muscle, carbs or lean, blood flow, muscle or lean. Turns over daily. */
+function eatCheer(m,i){var n=Math.floor(new Date(iso(new Date())+"T12:00").getTime()/864e5)+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(eatDay),has=function(a){return m[2].some(function(x){return a.indexOf(x[0])>-1})};
+var W=eatWorked(),pk=function(a,j){return a[(n+j)%a.length]};
+var flow=has(["veg","fruit","beans","lentils","nuts","salmon","smoothie"]),carb=has(["rice","quinoa","oats","potato","bread"]);
+if(i===(n%2?3:2)&&flow)return pk(EB,0);
+if(i===1&&carb)return pk(EC,0);
+if(W.length&&(i===0||i>=2)){var w=W[(n+i)%W.length];return pk(EM,i).replace("MUSCLE",w[0]).replace("WHEN",w[1])}
+return pk(EL,i)}
+var eatSaid="";
 /* Plain amounts for the meal plan: [size of one serving, unit]. */
 var EU={skyr:[.75,"cup"],cottage:[1,"cup"],eggs:[2,""],tofu:[7,"oz"],tempeh:[4,"oz"],seitan:[3,"oz"],edamame:[1,"cup"],lentils:[1,"cup"],beans:[1,"cup"],bar:[1,""],whey:[1,"scoop"],salmon:[4,"oz"],shrimp:[4,"oz"],tuna:[3,"oz"],rice:[1,"cup"],quinoa:[1,"cup"],oats:[.5,"cup"],bread:[2,"slices"],potato:[1,"medium"],veg:[2,"cups"],fruit:[1,"cup"],nuts:[1,"oz"],oil:[1,"tbsp"]};
 function eatAmt(k,q){var f=EF[k],u=EU[k];if(k==="smoothie")return f[0]+" ("+f[1]+")";if(k==="avo")return"Avocado: 1/4";
 var v=u[0]*q;v=u[1]==="oz"&&v>2?Math.round(v):Math.round(v*4)/4;var n=u[1];if(n==="cup"&&v>1)n="cups";if(n==="cups"&&v<=1)n="cup";return f[0]+": "+eatQ(v)+(n?" "+n:"")}
 function renderEat(){var L=eatToday(),s=eatSum(L),g=eatGoal(),left=Math.max(0,g.p-s.p);
-document.getElementById("eatsum").innerHTML='<div style="font:400 28px/1.2 \'DM Serif Display\',Georgia,serif">'+s.p+' of '+g.p+' g</div><div class="bar"><i style="width:'+Math.min(100,s.p/g.p*100)+'%"></i></div><p class="sub" style="margin:0 0 8px">'+(left?left+' g to go':'Protein done for today')+' · about '+s.k.toLocaleString()+' of '+g.k.toLocaleString()+' calories</p>';
+document.getElementById("eatsum").innerHTML='<div style="font:400 28px/1.2 \'DM Serif Display\',Georgia,serif">'+s.p+' of '+g.p+' g</div><div class="bar"><i style="width:'+Math.min(100,s.p/g.p*100)+'%"></i></div><p class="sub" style="margin:0 0 8px">'+(left?left+' g to go':'Protein done for today')+' · about '+s.k.toLocaleString()+' of '+g.k.toLocaleString()+' calories</p>'+(eatSaid?'<p role="status" style="margin:0 0 8px;color:var(--accent);font-weight:500">'+esc(eatSaid)+'</p>':'');
 document.getElementById("eatlog").innerHTML=L.length?L.map(function(x){return'<div class="row"><div>'+esc(x.n)+'<small>'+x.p+' g protein'+(x.k?' · '+x.k+' cal':'')+'</small></div><button class="x" type="button" data-ex="'+esc(x.id)+'" aria-label="Remove '+esc(x.n)+'">&times;</button></div>'}).join(""):'<p class="empty">Nothing added yet today.</p>';
-document.querySelectorAll("#eatlog [data-ex]").forEach(function(b){b.onclick=function(){var t=iso(new Date());S.food[t]=(S.food[t]||[]).filter(function(x){return String(x.id)!==b.dataset.ex});S.foodDead=(S.foodDead||[]).concat(b.dataset.ex).slice(-3000);save();renderEat()}});
+document.querySelectorAll("#eatlog [data-ex]").forEach(function(b){b.onclick=function(){var t=iso(new Date());S.food[t]=(S.food[t]||[]).filter(function(x){return String(x.id)!==b.dataset.ex});S.foodDead=(S.foodDead||[]).concat(b.dataset.ex).slice(-3000);eatSaid="";save();renderEat()}});
 var c=document.getElementById("eatdays");c.innerHTML="";["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(d){var b=document.createElement("button");b.type="button";b.className="chip"+(d===eatDay?" on":"");b.textContent=d;b.onclick=function(){eatDay=d;renderEat()};c.appendChild(b)});
 var M=EP[eatDay],all={p:0,k:0};
-var h=M.map(function(m,i){var t=eatTot(m[2]);all.p+=t.p;all.k+=t.k;return'<div class="row"><div>'+m[0]+': '+m[1]+'<small>'+m[2].map(function(x){var f=EF[x[0]];return eatAmt(x[0],x[1])}).join(", ")+'</small><small>'+eatR(t.p)+' g protein · '+eatR(t.k)+' cal</small></div><button class="btn ghost" type="button" data-em="'+i+'">Ate it</button></div>'}).join("");
+var h=M.map(function(m,i){var t=eatTot(m[2]);all.p+=t.p;all.k+=t.k;return'<div class="row"><div>'+m[0]+': '+m[1]+'<small>'+m[2].map(function(x){var f=EF[x[0]];return eatAmt(x[0],x[1])}).join(", ")+'</small><small>'+eatR(t.p)+' g protein · '+eatR(t.k)+' cal</small><small style="color:var(--accent);font-weight:500;margin-top:3px">'+eatCheer(m,i)+'</small></div><button class="btn ghost" type="button" data-em="'+i+'">Ate it</button></div>'}).join("");
 document.getElementById("eatplan").innerHTML=h+'<p class="sub" style="margin:8px 0 0">Whole day: about '+eatR(all.p)+' g protein and '+eatR(all.k).toLocaleString()+' calories. Swap any protein for another one below with a similar number.</p>';
-document.querySelectorAll("#eatplan [data-em]").forEach(function(b){b.onclick=function(){var m=M[+b.dataset.em],t=eatTot(m[2]);eatPut(m[1],t.p,t.k)}});
+document.querySelectorAll("#eatplan [data-em]").forEach(function(b){b.onclick=function(){var m=M[+b.dataset.em],t=eatTot(m[2]);eatSaid="Nice. "+eatR(t.p)+" g in. "+(eatWorked().length?"Your "+eatWorked()[0][0]+" will put that to use.":"That's how the build happens.");eatPut(m[1],t.p,t.k);document.getElementById("eatsum").scrollIntoView({block:"center"})}});
 document.getElementById("eatfoods").innerHTML=EQ.map(function(k){var f=EF[k];return'<div class="row"><div>'+f[0]+'<small>'+f[1]+' · '+f[2]+' g protein · '+f[3]+' cal</small></div><button class="btn ghost" type="button" data-ef="'+k+'" aria-label="Add '+f[0]+'">Add</button></div>'}).join("");
 document.querySelectorAll("#eatfoods [data-ef]").forEach(function(b){b.onclick=function(){var f=EF[b.dataset.ef];eatPut(f[0],f[2],f[3])}});
 [["eatgp",g.p],["eatgk",g.k]].forEach(function(x){var e=document.getElementById(x[0]);if(document.activeElement!==e)e.value=x[1]})}
@@ -637,6 +654,7 @@ document.getElementById("eatgs").onclick=function(){var p=parseInt(document.getE
 var eatMg0=rtMerge;rtMerge=function(L,R){var out=eatMg0(L,R);L=L||{};R=R||{};
 if(L.food||R.food){var dead=(L.foodDead||[]).concat(R.foodDead||[]).filter(function(v,i,a){return a.indexOf(v)===i}).slice(-3000),o={};
 [L.food||{},R.food||{}].forEach(function(z){Object.keys(z).forEach(function(d){o[d]=rtUnion(o[d],z[d],function(x){return x.id},dead)})});out.food=o;out.foodDead=dead}return out};
+var eatSw0=switchP;switchP=function(){eatSaid="";eatSw0()};
 var eatRA0=renderAll;renderAll=function(){eatRA0();renderEat()};renderEat();
 </script>
 </body>
