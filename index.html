@@ -73,6 +73,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 <section id="today" class="on">
 <div class="card" id="todocard"><h2>Still to do today</h2><div id="todo"></div></div>
 <div class="card" id="aftercard" style="display:none"><h2>After your workout</h2><div id="after"></div></div>
+<div class="card" id="bdcard" style="display:none"><h2>Workout breakdown</h2><select id="bdsel" aria-label="Pick a workout" style="width:100%;margin:0 0 8px"></select><div id="bd"></div></div>
 <div class="card"><h2>This week</h2><div id="week2"></div></div>
 <div class="card">
 <svg class="fig" id="fig" viewBox="0 0 400 290" role="img" aria-label="Front and back muscle recovery map"></svg>
@@ -207,7 +208,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 var G=[["chest","Chest"],["back","Back"],["shoulders","Shoulders"],["arms","Arms"],["core","Core"],["glutes","Glutes"],["quads","Quads"],["hamstrings","Hamstrings"]];
 var T={"Lifting":{g:[],i:"moderate"},"Pilates":{g:["core","glutes","hamstrings"],i:"light"},"Walk":{g:[],i:"light"},"PT hips":{g:["glutes"],i:"light"},"Gig load-in":{g:["back","arms","shoulders","quads","glutes"],i:"heavy"}};
 var RANK={light:1,moderate:2,heavy:3};
-var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Assisted pull-up":["back","arms"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
+var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Assisted pull-up":["back","arms"],"Assisted chin-up":["back","arms"],"Chin-up":["back","arms"],"Side plank":["core"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
 (function(){var d=document.createElement("datalist");d.id="exlist";Object.keys(EX).forEach(function(k){var o=document.createElement("option");o.value=k;d.appendChild(o)});document.body.appendChild(d)})();
 var MX=[["bodyfat","Body fat %"],["muscle","Muscle lb"],["fatlb","Fat lb"],["musclepct","Muscle %"],["skeletal","Skeletal muscle lb"],["skelpct","Skeletal muscle %"],["bone","Bone lb"],["water","Body water %"],["protein","Protein %"],["lean","Lean mass lb"],["leanpct","Lean mass %"],["subq","Subcutaneous fat %"],["visceral","Visceral fat"],["bmi","BMI"],["metage","Metabolic age"],["bmr","BMR kcal"],["vfa","Visceral fat area cm²"],["whr","Waist to hip ratio"],["whtr","Waist to height ratio"],["tlvr","Trunk to leg volume"],["alsti","Limb lean mass index"]];
 var K="recovery_tracker_v1",S={logs:[],meas:[]};
@@ -345,7 +346,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 19",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 20",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -736,6 +737,59 @@ try{RS.pick=parseInt(localStorage.getItem("recovery_tracker_rest"))||0}catch(e){
 document.getElementById("restb").onclick=function(){if(RS.end&&RS.end>Date.now())rsStop();else{var l=(cur.lifts||[]).filter(function(x){return x.ex}).slice(-1)[0];rsStart(l?l.ex:"")}};
 var rsRF0=renderForm;renderForm=function(){rsRF0();document.querySelectorAll("#lifts .g3").forEach(function(r,i){var ins=r.querySelectorAll("input"),l=cur.lifts[i];if(!ins[2]||!l)return;ins[2].addEventListener("change",function(){if(this.value!=="")rsStart(l.ex)})})};
 rsChips();rsDraw();renderForm();
+</script>
+<script>
+/* WORKOUT BREAKDOWN (added Dec 31, 2026). Numbers for one lifting workout:
+   sets, reps, load, estimated 1-rep max (Epley), change since last time,
+   sets per muscle area against this week's total, when soreness and the
+   muscle-building signal usually peak, the next planned day for each area,
+   and what to do after. Assisted lifts count body weight minus the assist. */
+var BD_BIG=["back","chest","quads","glutes","hamstrings"],BD_NM={chest:"Chest",shoulders:"Shoulders",back:"Back",arms:"Arms",core:"Core",glutes:"Glutes",quads:"Quads",hamstrings:"Hamstrings"};
+function bdLk(){var lk={};Object.keys(EX).forEach(function(k){lk[k.toLowerCase()]=EX[k]});return lk}
+function bdBW(d){var m=(S.meas||[]).filter(function(x){return x.weight&&(!d||x.date<=d)}).sort(function(a,b){return a.date<b.date?-1:1});if(!m.length)m=(S.meas||[]).filter(function(x){return x.weight});return m.length?+m[m.length-1].weight:0}
+function bdLoad(x,bw){var w=parseFloat(x.w)||0;if(/assist/i.test(x.ex||""))return bw?Math.max(0,bw-w):0;return w}
+function bdE1(w,r){return r>0&&w>0?w*(1+Math.min(r,15)/30):0}
+function bdR(n){return Math.round(n)}
+function bdLogs(){return S.logs.filter(function(l){return(l.lifts||[]).some(function(x){return(x.ex||"").trim()})}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id})}
+function bdEx(l,bw){var o={},ord=[];(l.lifts||[]).forEach(function(x){var n=(x.ex||"").trim();if(!n)return;var k=n.toLowerCase();if(!o[k]){o[k]={n:n,sets:0,reps:0,vol:0,e1:0,best:null,as:/assist/i.test(n)};ord.push(k)}var e=o[k],r=parseInt(x.r)||0,ld=bdLoad(x,bw),w=parseFloat(x.w)||0;e.sets++;e.reps+=r;e.vol+=ld*r;var e1=bdE1(ld,r);if(e1>e.e1)e.e1=e1;
+if(!e.best||(e.as?(w<e.best.w||(w===e.best.w&&r>e.best.r)):(w>e.best.w||(w===e.best.w&&r>e.best.r))))e.best={w:w,r:r}});return ord.map(function(k){o[k].k=k;return o[k]})}
+function bdPrev(l,k,bw){var p=S.logs.filter(function(x){return x.id!==l.id&&(x.date<l.date||(x.date===l.date&&x.id<l.id))&&(x.lifts||[]).some(function(y){return(y.ex||"").trim().toLowerCase()===k})}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id})[0];if(!p)return null;return bdEx(p,bdBW(p.date)).filter(function(e){return e.k===k})[0]}
+function bdAreas(l){var lk=bdLk(),a={};(l.lifts||[]).forEach(function(x){var g=lk[(x.ex||"").trim().toLowerCase()];if(!g)return;g.forEach(function(m,i){a[m]=(a[m]||0)+(i===0?1:0.5)})});return a}
+function bdWeek(d){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));var s=iso(x);x.setDate(x.getDate()+6);return[s,iso(x)]}
+function bdNext(l,m){var lk=bdLk(),P=(S.plans||[]).filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun):/.test(p.name)&&!/Cardio|Pre-workout|Rest/i.test(p.name)});
+var d=new Date(l.date+"T12:00:00");for(var i=1;i<=7;i++){d.setDate(d.getDate()+1);var w=WD[d.getDay()];if(P.some(function(p){return p.name.indexOf(w+":")===0&&(p.items||[]).some(function(it){var g=lk[(it.ex||"").trim().toLowerCase()];return g&&g.indexOf(m)>-1})}))return w+" "+(d.getMonth()+1)+"/"+d.getDate()}return""}
+function bdDay(d,n){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return WD[x.getDay()]+" "+(x.getMonth()+1)+"/"+x.getDate()}
+function bdFmt(n){return Math.round(n).toLocaleString()}
+function renderBD(){var card=document.getElementById("bdcard");if(!card)return;var L=bdLogs();card.style.display=L.length?"":"none";if(!L.length)return;
+var sel=document.getElementById("bdsel"),cv=sel.value;sel.innerHTML=L.slice(0,12).map(function(l){var nm=(l.note||"").replace(/^Plan:\s*/,"").replace(/^\w+:\s*/,"").split(/[.,]/)[0]||l.type;return'<option value="'+l.id+'">'+esc(l.date+" · "+nm)+'</option>'}).join("");
+if(cv&&L.slice(0,12).some(function(l){return String(l.id)===cv}))sel.value=cv;var l=L.filter(function(x){return String(x.id)===sel.value})[0]||L[0];
+var bw=bdBW(l.date),E=bdEx(l,bw),h="";
+var ts=E.reduce(function(a,e){return a+e.sets},0),tr=E.reduce(function(a,e){return a+e.reps},0),tv=E.reduce(function(a,e){return a+e.vol},0);
+h+='<div class="g3" style="text-align:center;margin-bottom:6px"><div><b style="font-size:22px">'+ts+'</b><small style="display:block;color:var(--mute)">sets</small></div><div><b style="font-size:22px">'+tr+'</b><small style="display:block;color:var(--mute)">reps</small></div><div><b style="font-size:22px">'+bdFmt(tv)+'</b><small style="display:block;color:var(--mute)">lb moved</small></div></div>';
+h+='<p class="sub" style="margin:6px 0 4px"><b>Each exercise</b></p>';
+h+=E.map(function(e){var p=bdPrev(l,e.k,bw),ch=[];if(p){if(p.e1&&e.e1){var d=bdR(e.e1-p.e1);ch.push("strength "+(d>0?"+":"")+d+" lb")}if(p.vol){var pc=Math.round((e.vol-p.vol)/p.vol*100);ch.push("work "+(pc>0?"+":"")+pc+"%")}}
+var b=e.best?(e.as?e.best.w+" lb assist × "+e.best.r:e.best.w?e.best.w+" × "+e.best.r:e.best.r+" reps"):"";
+var sub=e.sets+" sets, "+e.reps+" reps"+(e.vol?" · "+bdFmt(e.vol)+" lb moved":"")+(e.e1?" · est. 1-rep max "+bdR(e.e1)+" lb":"")+(p?" · since last time: "+(ch.join(", ")||"same"):" · first time logged");
+return'<div class="row"><div>'+esc(e.n)+'<small>'+esc(sub)+'</small></div><b style="font-size:14px">'+esc(b)+'</b></div>'}).join("");
+if(E.some(function(e){return e.as}))h+='<p class="sub" style="margin:4px 0 0">Assisted sets count your body weight'+(bw?" ("+bw+" lb)":"")+' minus the assist. Lower assist means you lift more of yourself.</p>';
+var A=bdAreas(l),wk=bdWeek(l.date),WA={};S.logs.filter(function(x){return x.date>=wk[0]&&x.date<=wk[1]}).forEach(function(x){var a=bdAreas(x);for(var m in a)WA[m]=(WA[m]||0)+a[m]});
+var ms=Object.keys(A).sort(function(a,b){return A[b]-A[a]});
+if(ms.length){h+='<p class="sub" style="margin:12px 0 4px"><b>Areas this built</b></p>';
+h+=ms.map(function(m){var wsum=WA[m]||0,pct=Math.min(100,Math.round(wsum/10*100)),nx=bdNext(l,m);
+return'<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>'+BD_NM[m]+'</span><span style="color:var(--mute);font-size:14px">'+A[m]+' sets today · '+wsum+' of 10 this week</span></div><div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0 2px"><div style="height:6px;width:'+pct+'%;background:var(--accent);border-radius:3px"></div></div>'+(nx?'<small style="color:var(--mute)">Next planned: '+nx+'</small>':'')+'</div>'}).join("");
+h+='<p class="sub" style="margin:6px 0 0">Main muscle counts 1 set, helper muscles half. Studies find more weekly sets per muscle builds more size; about 10 a week is a common target.</p>'}
+h+='<p class="sub" style="margin:12px 0 4px"><b>How your body responds</b></p>';
+h+='<div class="row"><div>Muscle building<small>The muscle-building signal roughly doubles by about 24 hours after a hard session and is close to normal by about 36 hours. Eat protein through that window.</small></div></div>';
+h+='<div class="row"><div>Soreness<small>Usually peaks 2 to 3 days after, so around '+bdDay(l.date,2)+' to '+bdDay(l.date,3)+'. Light movement, a walk or your stretch routine helps you feel looser.</small></div></div>';
+var kg=bw?bw/2.2046:0,pm=kg?Math.round(kg*0.4):0,g=eatGoal(),today=l.date===iso(new Date()),left=today?Math.max(0,g.p-eatSum(eatToday()).p):null;
+h+='<p class="sub" style="margin:12px 0 4px"><b>After this workout</b></p>';
+h+='<div class="row"><div>Protein<small>'+(pm?"About "+pm+" g at your next meal (0.4 g per kg of body weight), then the same at each meal. ":"About 30 to 40 g at your next meal. ")+(left!==null?left+" g left of your "+g.p+" g goal today.":"Daily goal "+g.p+" g.")+'</small></div></div>';
+h+='<div class="row"><div>Water and food<small>Drink water through the evening, more since you sweat in the sauna. Have some carbs with the protein to refill your muscles.</small></div></div>';
+h+='<div class="row"><div>Sleep<small>Most of the repair happens overnight. Aim for 7 to 9 hours.</small></div></div>';
+h+='<div class="row"><div>Next time<small>Add a rep or a little weight on one exercise'+(E.some(function(e){return e.as})?', or drop the assist by 5 lb when you hit the top of your rep range':'')+'. Small steps each week keep the gains coming.</small></div></div>';
+document.getElementById("bd").innerHTML=h}
+document.getElementById("bdsel").onchange=renderBD;
+var bdRA0=renderAll;renderAll=function(){bdRA0();renderBD()};renderBD();
 </script>
 </body>
 </html>
