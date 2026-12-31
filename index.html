@@ -346,7 +346,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 20",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 21",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -764,6 +764,8 @@ function renderBD(){var card=document.getElementById("bdcard");if(!card)return;v
 var sel=document.getElementById("bdsel"),cv=sel.value;sel.innerHTML=L.slice(0,12).map(function(l){var nm=(l.note||"").replace(/^Plan:\s*/,"").replace(/^\w+:\s*/,"").split(/[.,]/)[0]||l.type;return'<option value="'+l.id+'">'+esc(l.date+" · "+nm)+'</option>'}).join("");
 if(cv&&L.slice(0,12).some(function(l){return String(l.id)===cv}))sel.value=cv;var l=L.filter(function(x){return String(x.id)===sel.value})[0]||L[0];
 var bw=bdBW(l.date),E=bdEx(l,bw),h="";
+var gN=(S.goalN>0?S.goalN:100),pos=S.logs.filter(function(x){return(x.type==="Lifting"||(x.lifts||[]).length)&&!/^Plan: (Daily|Deep|Optional|\w+:\s*(Cardio|Pre-workout))/i.test(x.note||"")&&(x.date<l.date||(x.date===l.date&&x.id<=l.id))}).length,gp=Math.min(100,Math.round(pos/gN*1000)/10),step=Math.round(100/gN*10)/10;
+h+='<div style="border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Goal: '+gN+' workouts</b><b style="font-size:22px">'+gp+'%</b></div><div style="height:10px;background:var(--line);border-radius:5px;margin:8px 0 4px"><div style="height:10px;width:'+gp+'%;background:var(--accent);border-radius:5px"></div></div><small style="color:var(--mute)">This workout added '+step+'%. Workout '+pos+' of '+gN+(pos<gN?', '+(gN-pos)+' to go':', goal reached')+'.</small><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label for="bdgn" style="margin:0;font-size:14px">Goal</label><input id="bdgn" type="number" inputmode="numeric" min="1" value="'+gN+'" style="width:90px"><button class="btn ghost" id="bdgs" type="button" style="margin:0">Save goal</button></div></div>';
 var ts=E.reduce(function(a,e){return a+e.sets},0),tr=E.reduce(function(a,e){return a+e.reps},0),tv=E.reduce(function(a,e){return a+e.vol},0);
 h+='<div class="g3" style="text-align:center;margin-bottom:6px"><div><b style="font-size:22px">'+ts+'</b><small style="display:block;color:var(--mute)">sets</small></div><div><b style="font-size:22px">'+tr+'</b><small style="display:block;color:var(--mute)">reps</small></div><div><b style="font-size:22px">'+bdFmt(tv)+'</b><small style="display:block;color:var(--mute)">lb moved</small></div></div>';
 h+='<p class="sub" style="margin:6px 0 4px"><b>Each exercise</b></p>';
@@ -787,7 +789,7 @@ h+='<div class="row"><div>Protein<small>'+(pm?"About "+pm+" g at your next meal 
 h+='<div class="row"><div>Water and food<small>Drink water through the evening, more since you sweat in the sauna. Have some carbs with the protein to refill your muscles.</small></div></div>';
 h+='<div class="row"><div>Sleep<small>Most of the repair happens overnight. Aim for 7 to 9 hours.</small></div></div>';
 h+='<div class="row"><div>Next time<small>Add a rep or a little weight on one exercise'+(E.some(function(e){return e.as})?', or drop the assist by 5 lb when you hit the top of your rep range':'')+'. Small steps each week keep the gains coming.</small></div></div>';
-document.getElementById("bd").innerHTML=h}
+document.getElementById("bd").innerHTML=h;var gs=document.getElementById("bdgs");if(gs)gs.onclick=function(){var n=parseInt(document.getElementById("bdgn").value);if(n>0){S.goalN=n;save();renderBD()}}}
 document.getElementById("bdsel").onchange=renderBD;
 var bdRA0=renderAll;renderAll=function(){bdRA0();renderBD()};renderBD();
 </script>
