@@ -99,6 +99,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 <label>Lifts (optional)</label>
 <div id="lifts"></div>
 <button class="btn ghost" id="addlift" type="button">Add a lift</button>
+<div id="rest" style="margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><b id="restt" style="font-size:22px">Rest</b><small id="rests" style="display:block;color:var(--mute)">Starts when you enter reps</small></div><button class="btn ghost" id="restb" type="button" style="margin:0">Start rest</button></div><div class="chips" id="restc" style="margin-top:8px"></div></div>
 <p style="margin:14px 0 4px"><label for="note">Note, like how your knees feel</label></p>
 <textarea id="note" rows="2"></textarea>
 <button class="btn" id="save" type="button">Save workout</button>
@@ -164,7 +165,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 <button class="btn" id="msave" type="button">Save measurements</button>
 </div>
 <div class="card"><h2>Deep back stretches</h2>
-<div class="g2"><div><label for="sd">Date</label><input id="sd" type="date"></div><div><label for="sg">How close (in)</label><input id="sg" type="number" step="0.25" inputmode="decimal" placeholder="Gap left"></div></div>
+<div class="g2"><div><label for="sd">Date</label><input id="sd" type="date"></div><div><label for="sg">How close (in)</label><input id="sg" type="number" step="0.25" inputmode="decimal" placeholder="Gap left"></div><div></div><div><label for="sf">Frog stretch, hips to floor (in)</label><input id="sf" type="number" step="0.25" inputmode="decimal" placeholder="Gap left"></div></div>
 <p style="margin:10px 0 0"><label>Warmed up first</label></p><div class="chips" id="swarm"></div>
 <label>Any strain</label><div class="chips" id="sstrain"></div>
 <label>Forehead reached knee</label><div class="chips" id="sknee"></div>
@@ -206,7 +207,7 @@ nav{gap:4px}nav button{flex:1 0 auto;padding:9px 5px}
 var G=[["chest","Chest"],["back","Back"],["shoulders","Shoulders"],["arms","Arms"],["core","Core"],["glutes","Glutes"],["quads","Quads"],["hamstrings","Hamstrings"]];
 var T={"Lifting":{g:[],i:"moderate"},"Pilates":{g:["core","glutes","hamstrings"],i:"light"},"Walk":{g:[],i:"light"},"PT hips":{g:["glutes"],i:"light"},"Gig load-in":{g:["back","arms","shoulders","quads","glutes"],i:"heavy"}};
 var RANK={light:1,moderate:2,heavy:3};
-var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
+var EX={"Chest press":["chest","shoulders","arms"],"Incline press":["chest","shoulders"],"Dumbbell fly":["chest"],"Push-up":["chest","arms","core"],"Overhead press":["shoulders","arms"],"Lateral raise":["shoulders"],"Lat pulldown":["back","arms"],"Seated row":["back","arms"],"Bent-over row":["back","arms"],"Pull-up":["back","arms"],"Assisted pull-up":["back","arms"],"Deadlift":["back","glutes","hamstrings"],"Romanian deadlift":["hamstrings","glutes","back"],"Squat":["quads","glutes"],"Leg press":["quads","glutes"],"Split squat":["quads","glutes"],"Step-up":["quads","glutes"],"Hip thrust":["glutes","hamstrings"],"Glute bridge":["glutes"],"Leg curl":["hamstrings"],"Leg extension":["quads"],"Bicep curl":["arms"],"Tricep extension":["arms"],"Plank":["core"],"Crunch":["core"],"Farmer carry":["back","arms","core"]};
 (function(){var d=document.createElement("datalist");d.id="exlist";Object.keys(EX).forEach(function(k){var o=document.createElement("option");o.value=k;d.appendChild(o)});document.body.appendChild(d)})();
 var MX=[["bodyfat","Body fat %"],["muscle","Muscle lb"],["fatlb","Fat lb"],["musclepct","Muscle %"],["skeletal","Skeletal muscle lb"],["skelpct","Skeletal muscle %"],["bone","Bone lb"],["water","Body water %"],["protein","Protein %"],["lean","Lean mass lb"],["leanpct","Lean mass %"],["subq","Subcutaneous fat %"],["visceral","Visceral fat"],["bmi","BMI"],["metage","Metabolic age"],["bmr","BMR kcal"],["vfa","Visceral fat area cm²"],["whr","Waist to hip ratio"],["whtr","Waist to height ratio"],["tlvr","Trunk to leg volume"],["alsti","Limb lean mass index"]];
 var K="recovery_tracker_v1",S={logs:[],meas:[]};
@@ -246,29 +247,29 @@ chips("groups",G,function(k){return cur.groups.indexOf(k)>-1},function(k){var i=
 chips("int",[["light","Light"],["moderate","Moderate"],["heavy","Heavy"]],function(k){return cur.inten===k},function(k){cur.inten=k});
 var L=document.getElementById("lifts");L.innerHTML="";
 cur.lifts.forEach(function(l,i){var r=document.createElement("div");r.className="g3";
-r.innerHTML='<input placeholder="Exercise" list="exlist" value="'+esc(l.ex)+'" aria-label="Exercise"><input placeholder="lb" type="number" inputmode="decimal" value="'+esc(l.w)+'" aria-label="Weight"><input placeholder="reps" type="number" inputmode="numeric" value="'+esc(l.r)+'" aria-label="Reps"><button class="x" type="button" aria-label="Remove lift">&times;</button>';
+r.innerHTML='<input placeholder="Exercise" list="exlist" value="'+esc(l.ex)+'" aria-label="Exercise"><input placeholder="'+(/assist/i.test(l.ex||"")?"assist lb":"lb")+'" type="number" inputmode="decimal" value="'+esc(l.w)+'" aria-label="'+(/assist/i.test(l.ex||"")?"Assist weight":"Weight")+'"><input placeholder="reps" type="number" inputmode="numeric" value="'+esc(l.r)+'" aria-label="Reps"><button class="x" type="button" aria-label="Remove lift">&times;</button>';
 var ins=r.querySelectorAll("input");ins[0].oninput=function(){l.ex=this.value};ins[0].onchange=function(){l.ex=this.value;var g=EX[this.value];if(g){g.forEach(function(x){if(cur.groups.indexOf(x)<0)cur.groups.push(x)});renderForm()}};ins[1].oninput=function(){l.w=this.value};ins[2].oninput=function(){l.r=this.value};
 r.querySelector("button").onclick=function(){cur.lifts.splice(i,1);renderForm()};L.appendChild(r)})}
 function renderRecent(){var r=S.logs.slice().sort(function(a,b){return a.date<b.date?1:-1}).slice(0,8);
 document.getElementById("recent").innerHTML=r.length?r.map(function(l){var gs=l.groups.map(function(g){return g}).join(", ");
 return'<div class="row"><div>'+esc(l.type)+' · '+esc(l.date)+'<small>'+esc(l.intensity)+(gs?' · '+esc(gs):'')+(l.note?' · '+esc(l.note):'')+'</small></div><button class="x" data-id="'+l.id+'" aria-label="Delete">&times;</button></div>'}).join(""):'<p class="empty">Nothing logged yet. Save your first workout above.</p>';
 document.querySelectorAll("#recent .x").forEach(function(b){b.onclick=function(){S.logs=S.logs.filter(function(l){return String(l.id)!==b.dataset.id});save();renderAll()}})}
-function renderStats(){var m={};S.logs.forEach(function(l){(l.lifts||[]).forEach(function(x){var k=x.ex.trim().toLowerCase();if(!k)return;var w=parseFloat(x.w)||0,r=parseInt(x.r)||0;var o=m[k]||(m[k]={n:x.ex.trim(),best:0,br:0,vol:0,sets:0,last:""});
-o.sets++;o.vol+=w*r;if(w>o.best||(w===o.best&&r>o.br)){o.best=w;o.br=r}if(l.date>o.last)o.last=l.date})});
+function renderStats(){var m={};S.logs.forEach(function(l){(l.lifts||[]).forEach(function(x){var k=x.ex.trim().toLowerCase();if(!k)return;var w=parseFloat(x.w)||0,r=parseInt(x.r)||0;var A=/assist/i.test(k);var o=m[k]||(m[k]={n:x.ex.trim(),best:A?null:0,br:0,vol:0,sets:0,last:"",a:A});
+o.sets++;o.vol+=w*r;if(A?(o.best===null||w<o.best||(w===o.best&&r>o.br)):(w>o.best||(w===o.best&&r>o.br))){o.best=w;o.br=r}if(l.date>o.last)o.last=l.date})});
 var ks=Object.keys(m);
-document.getElementById("lstats").innerHTML=ks.length?ks.map(function(k){var o=m[k];return'<div class="row" data-k="'+esc(k)+'" style="cursor:pointer"><div>'+esc(o.n)+'<small>'+o.sets+' sets · '+o.vol.toLocaleString()+' lb total volume · last '+o.last+'</small></div><div><b>'+o.best+' × '+o.br+'</b></div></div>'}).join(""):'<p class="empty">Add lifts when you log a workout to see best sets and volume here.</p>';
+document.getElementById("lstats").innerHTML=ks.length?ks.map(function(k){var o=m[k];return'<div class="row" data-k="'+esc(k)+'" style="cursor:pointer"><div>'+esc(o.n)+'<small>'+o.sets+' sets · '+(o.a?'lower assist is better':o.vol.toLocaleString()+' lb total volume')+' · last '+o.last+'</small></div><div><b>'+o.best+(o.a?' lb assist':'')+' × '+o.br+'</b></div></div>'}).join(""):'<p class="empty">Add lifts when you log a workout to see best sets and volume here.</p>';
 document.querySelectorAll("#lstats .row").forEach(function(r){r.onclick=function(){showEx(r.dataset.k)}});
 var w={},c=0;S.logs.forEach(function(l){if(days(l.date)<7&&days(l.date)>=0){w[l.type]=(w[l.type]||0)+1;c++}});
 document.getElementById("week").innerHTML=c?Object.keys(w).map(function(k){return'<div class="row"><div>'+esc(k)+'</div><b>'+w[k]+'</b></div>'}).join(""):'<p class="empty">No workouts in the last 7 days.</p>';renderG()}
 function delta(a,b,u){if(b===undefined||a===undefined||isNaN(a)||isNaN(b))return"";var d=Math.round((a-b)*100)/100;if(!d)return'<span class="eq">0</span>';return'<span class="'+(d>0?"up":"dn")+'">'+(d>0?"+":"")+d+'</span>'}
 function showEx(k){var by={},nm="";S.logs.forEach(function(l){(l.lifts||[]).forEach(function(x){if(x.ex.trim().toLowerCase()!==k)return;nm=x.ex.trim();(by[l.date]=by[l.date]||[]).push([parseFloat(x.w)||0,parseInt(x.r)||0])})});
 var ds=Object.keys(by).sort(),el=document.getElementById("exd");if(!ds.length){el.innerHTML="";return}
-var best=function(d){return Math.max.apply(null,by[d].map(function(s){return s[0]}))};
+var A=/assist/i.test(k);var best=function(d){return (A?Math.min:Math.max).apply(null,by[d].map(function(s){return s[0]}))};
 var W=300,H=110,p=14,vals=ds.map(best),lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);if(hi===lo){hi+=1;lo-=1}
 var pts=vals.map(function(v,i){return[ds.length>1?p+i*(W-2*p)/(ds.length-1):W/2,H-p-(v-lo)/(hi-lo)*(H-2*p)]});
 var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="Top weight by session"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.map(function(q){return q[0]+","+q[1]}).join(" ")+'"/>'+pts.map(function(q){return'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="var(--accent)"/>'}).join("")+'</svg>';
-var rows=ds.slice().reverse().map(function(d){return'<div class="row"><div>'+d+'<small>'+by[d].map(function(s){return s[0]+" \u00d7 "+s[1]}).join(", ")+'</small></div><b>'+best(d)+' lb</b></div>'}).join("");
-el.innerHTML='<div class="card"><h2>'+esc(nm)+'</h2><p class="sub" style="margin:0 0 6px">Top weight each session</p>'+svg+rows+'</div>'}
+var rows=ds.slice().reverse().map(function(d){return'<div class="row"><div>'+d+'<small>'+by[d].map(function(s){return s[0]+" \u00d7 "+s[1]}).join(", ")+'</small></div><b>'+best(d)+(A?' lb assist':' lb')+'</b></div>'}).join("");
+el.innerHTML='<div class="card"><h2>'+esc(nm)+'</h2><p class="sub" style="margin:0 0 6px">'+(A?'Assist each session, lower is better':'Top weight each session')+'</p>'+svg+rows+'</div>'}
 function renderG(){var c={},lk={};Object.keys(EX).forEach(function(k){lk[k.toLowerCase()]=EX[k]});
 S.logs.forEach(function(l){var d=days(l.date);if(d<0||d>=7)return;(l.lifts||[]).forEach(function(x){(lk[x.ex.trim().toLowerCase()]||[]).forEach(function(g){c[g]=(c[g]||0)+1})})});
 document.getElementById("gsets").innerHTML=G.filter(function(g){return c[g[0]]}).map(function(g){return'<div class="row"><div>'+g[1]+'</div><b>'+c[g[0]]+' sets</b></div>'}).join("")||'<p class="empty">Log lifts from the exercise list to see sets per muscle group.</p>'}
@@ -344,7 +345,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 16",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 18",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -483,14 +484,15 @@ var nm={sauna:"sauna",steam:"steam",shower:"hot shower",no:"no warm-up"};
 document.getElementById("slist").innerHTML=L.length?L.slice(0,12).map(function(x,i){var nx=L.slice(i+1).filter(function(y){return y.gap!==undefined})[0];
 var d=x.gap!==undefined&&nx?Math.round((x.gap-nx.gap)*100)/100:null;
 var dt=d===null?"":d<0?' <span class="dn">'+d+'</span>':d>0?' <span class="eq">+'+d+'</span>':' <span class="eq">0</span>';
-var bits=[(x.rk||x.lk)?"reached knee: "+[x.rk?"right":"",x.lk?"left":""].filter(Boolean).join(" and "):"",x.warm?nm[x.warm]:"",x.strain&&x.strain!=="none"?x.strain+" strain":"",x.routine||"",x.note||""].filter(Boolean).map(esc).join(" · ");
+var nf=x.frog!==undefined?L.slice(i+1).filter(function(y){return y.frog!==undefined})[0]:null,fd=nf?Math.round((x.frog-nf.frog)*100)/100:null;
+var bits=[x.frog!==undefined?"frog: "+x.frog+" in to floor"+(fd===null?"":fd<0?" ("+fd+")":fd>0?" (+"+fd+")":" (same)"):"",(x.rk||x.lk)?"reached knee: "+[x.rk?"right":"",x.lk?"left":""].filter(Boolean).join(" and "):"",x.warm?nm[x.warm]:"",x.strain&&x.strain!=="none"?x.strain+" strain":"",x.routine||"",x.note||""].filter(Boolean).map(esc).join(" · ");
 return'<div class="row"><div>'+esc(x.date)+(x.gap!==undefined?' · '+x.gap+' in'+dt:'')+'<small>'+(bits||"Session logged")+'</small></div><button class="x" data-sx="'+x.id+'" aria-label="Delete session">&times;</button></div>'}).join(""):'<p class="empty">Log your first stretch session above.</p>';
 document.querySelectorAll("#slist [data-sx]").forEach(function(b){b.onclick=function(){S.stretch=(S.stretch||[]).filter(function(x){return String(x.id)!==b.dataset.sx});save();renderStretch()}})}
 document.getElementById("ssave").onclick=function(){var x={id:Date.now(),date:document.getElementById("sd").value||iso(new Date())};
-var g=parseFloat(document.getElementById("sg").value);if(!isNaN(g))x.gap=g;if(sc.warm)x.warm=sc.warm;x.strain=sc.strain;if(sc.rk)x.rk=true;if(sc.lk)x.lk=true;
+var g=parseFloat(document.getElementById("sg").value);if(!isNaN(g))x.gap=g;var fg=parseFloat(document.getElementById("sf").value);if(!isNaN(fg))x.frog=fg;if(sc.warm)x.warm=sc.warm;x.strain=sc.strain;if(sc.rk)x.rk=true;if(sc.lk)x.lk=true;
 var r=document.getElementById("sr").value.trim(),n=document.getElementById("sn").value.trim();if(r)x.routine=r;if(n)x.note=n;
 S.stretch=S.stretch||[];S.stretch.push(x);save();
-["sg","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none",rk:false,lk:false};renderStretch()};
+["sg","sf","sn"].forEach(function(id){document.getElementById(id).value=""});document.getElementById("sd").value=iso(new Date());sc={warm:"",strain:"none",rk:false,lk:false};renderStretch()};
 document.getElementById("sd").value=iso(new Date());
 var rtRA0=renderAll;renderAll=function(){rtRA0();renderStretch()};renderStretch();
 </script>
@@ -713,5 +715,27 @@ frAsk('You suggest simple meals from food someone already has. They eat pescatar
 var frRA0=renderAll;renderAll=function(){frRA0();renderFridge()};renderFridge();
 </script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
+<script>
+/* REST TIMER (added Dec 31, 2026). Starts by itself when reps are entered for
+   a lift. 2 minutes for pull-ups and rows, 1 minute for the rest, unless a
+   length is picked. Vibrates and plays a short tone at the end. */
+var RS={end:0,len:0,pick:0,iv:0,ex:""},RL=[[60,"1 min"],[90,"1:30"],[120,"2 min"],[180,"3 min"]];
+function rsLen(ex){if(RS.pick)return RS.pick;return /pull|row|chin/i.test(ex||"")?120:60}
+function rsFmt(n){n=Math.max(0,Math.ceil(n));return Math.floor(n/60)+":"+("0"+n%60).slice(-2)}
+function rsTone(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=rsTone.c||(rsTone.c=new A());[0,0.25].forEach(function(t){var o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=0.15;o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+0.15)})}catch(e){}}
+function rsDraw(){var t=document.getElementById("restt"),st=document.getElementById("rests"),b=document.getElementById("restb"),box=document.getElementById("rest");if(!t)return;
+var left=RS.end?(RS.end-Date.now())/1000:0;
+if(RS.end&&left>0){t.textContent=rsFmt(left);st.textContent="Resting"+(RS.ex?" after "+RS.ex:"");b.textContent="Stop";box.style.borderColor="var(--accent)"}
+else if(RS.end){t.textContent="Rest done";st.textContent="Ready for your next set";b.textContent="Start rest";box.style.borderColor="var(--accent)"}
+else{t.textContent="Rest";st.textContent="Starts when you enter reps";b.textContent="Start rest";box.style.borderColor="var(--line)"}}
+function rsTick(){var left=(RS.end-Date.now())/1000;if(left<=0){clearInterval(RS.iv);RS.iv=0;if(RS.end&&!RS.rang){RS.rang=true;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}rsTone()}}rsDraw()}
+function rsStart(ex){RS.ex=ex||"";RS.len=rsLen(ex);RS.end=Date.now()+RS.len*1000;RS.rang=false;if(RS.iv)clearInterval(RS.iv);RS.iv=setInterval(rsTick,250);try{var A=window.AudioContext||window.webkitAudioContext;if(A&&!rsTone.c)rsTone.c=new A();if(rsTone.c&&rsTone.c.resume)rsTone.c.resume()}catch(e){}rsDraw()}
+function rsStop(){if(RS.iv)clearInterval(RS.iv);RS.iv=0;RS.end=0;rsDraw()}
+function rsChips(){var c=document.getElementById("restc");if(!c)return;c.innerHTML="";[[0,"Auto"]].concat(RL).forEach(function(it){var b=document.createElement("button");b.type="button";b.className="chip"+(RS.pick===it[0]?" on":"");b.textContent=it[1];b.onclick=function(){RS.pick=it[0];try{localStorage.setItem("recovery_tracker_rest",String(it[0]))}catch(e){}if(RS.end&&RS.end>Date.now()){RS.len=rsLen(RS.ex);RS.end=Date.now()+RS.len*1000}rsChips();rsDraw()};c.appendChild(b)})}
+try{RS.pick=parseInt(localStorage.getItem("recovery_tracker_rest"))||0}catch(e){}
+document.getElementById("restb").onclick=function(){if(RS.end&&RS.end>Date.now())rsStop();else{var l=(cur.lifts||[]).filter(function(x){return x.ex}).slice(-1)[0];rsStart(l?l.ex:"")}};
+var rsRF0=renderForm;renderForm=function(){rsRF0();document.querySelectorAll("#lifts .g3").forEach(function(r,i){var ins=r.querySelectorAll("input"),l=cur.lifts[i];if(!ins[2]||!l)return;ins[2].addEventListener("change",function(){if(this.value!=="")rsStart(l.ex)})})};
+rsChips();rsDraw();renderForm();
+</script>
 </body>
 </html>
