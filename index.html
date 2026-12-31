@@ -345,7 +345,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 18",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 19",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -414,13 +414,13 @@ return Promise.all(files.map(function(f){var g=f.mimeType==="application/vnd.goo
 var u="https://www.googleapis.com/drive/v3/files/"+f.id+(g?"/export?mimeType=text%2Fplain":"?alt=media");
 return fetch(u,{headers:rtH({})}).then(function(r){return r.ok?r.text():null}).then(function(t){var d=null;
 try{t=String(t||"").replace(/^\uFEFF/,"");var a=t.indexOf("{"),b=t.lastIndexOf("}");d=JSON.parse(t.slice(a,b+1))}catch(e){}
-return{id:f.id,mt:f.modifiedTime,d:d}}).catch(function(){return{id:f.id,mt:null,d:null}})}))})}
+return{id:f.id,mt:f.modifiedTime,d:d}}).catch(function(){return{id:f.id,mt:null,d:null}})}))}).then(function(a){return(a||[]).sort(function(x,y){return String(x.mt||"")<String(y.mt||"")?-1:String(x.mt||"")>String(y.mt||"")?1:0})})}
 /* drop_meas: [{date, and any other fields to match}] removes a measurement only
    when every listed field matches, so a corrected file can replace an old entry. */
 function rtDrop(m,d){if(!m||!Array.isArray(d.drop_meas)||!Array.isArray(m.meas))return m;
 m.meas=m.meas.filter(function(x){return !d.drop_meas.some(function(q){return q&&q.date&&Object.keys(q).every(function(k){return String(x[k])===String(q[k])})})});return m}
 function rtDropPlans(m,d){if(!m||!Array.isArray(d.drop_plans))return m;var ids=d.drop_plans.map(String);m.plans=(m.plans||[]).filter(function(p){return ids.indexOf(String(p.id))<0});m._dead=m._dead||{};m._dead.plans=(m._dead.plans||[]).concat(ids.filter(function(i){return(m._dead.plans||[]).indexOf(i)<0}));return m}
-function rtAddInc(m,d){m=rtDropPlans(rtDrop(m,d),d);var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc._dead;delete inc.drop_meas;delete inc.drop_plans;inc._t=0;
+function rtAddInc(m,d){m=rtDropPlans(rtDrop(m,d),d);if(m&&Array.isArray(m.logs)&&d&&d.replace_logs&&Array.isArray(d.logs)){var rl=d.logs.map(function(x){return String(x&&x.id)});m.logs=m.logs.filter(function(x){return rl.indexOf(String(x.id))<0})}var inc=JSON.parse(JSON.stringify(d));delete inc.profile;delete inc.replace_logs;delete inc._dead;delete inc.drop_meas;delete inc.drop_plans;inc._t=0;
 if(Array.isArray(inc.plans)&&Array.isArray(d.drop_plans))inc.plans=inc.plans.filter(function(p){return d.drop_plans.map(String).indexOf(String(p.id))<0});
 var out=rtMerge(m||{logs:[],meas:[]},inc);out._dead=(m&&m._dead)||out._dead;out._t=(m&&m._t)||0;return out}
 function rtWho(){if(rtEmail||!rtHas())return Promise.resolve();return fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:rtH({})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.user)rtEmail=j.user.emailAddress||""}).catch(function(){})}
