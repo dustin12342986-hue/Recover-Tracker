@@ -344,7 +344,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 30 update 15",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 16",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -515,7 +515,7 @@ function tState(){var t=iso(new Date());if(!S.todo||S.todo.date!==t)S.todo={date
 function weekStart(){var d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
 function todoItems(){var t=iso(new Date()),T=tState(),out=[],P=S.plans||[];
 var logged=function(n){return S.logs.some(function(l){return l.date===t&&(l.note||"").indexOf("Plan: "+n)===0})};
-P.filter(function(p){return p.name.indexOf(WD[new Date().getDay()]+":")===0}).forEach(function(p){out.push({k:"p"+p.id,t:p.name.replace(/^\w+:\s*/,""),sub:"Today's workout",plan:p,done:logged(p.name)||!!T.done["p"+p.id]})});
+P.filter(function(p){return p.name.indexOf(WD[new Date().getDay()]+":")===0}).sort(function(x,y){return (/^\w+:\s*Pre-workout/i.test(y.name)?1:0)-(/^\w+:\s*Pre-workout/i.test(x.name)?1:0)}).forEach(function(p){out.push({k:"p"+p.id,t:p.name.replace(/^\w+:\s*/,""),sub:"Today's workout",plan:p,done:logged(p.name)||!!T.done["p"+p.id]})});
 P.filter(function(p){return /^Daily:/.test(p.name)}).forEach(function(p){out.push({k:"p"+p.id,t:p.name.replace(/^Daily:\s*/,""),sub:"Every day",plan:p,done:logged(p.name)||!!T.done["p"+p.id]})});
 var sp=P.filter(function(p){return /^Deep back stretches/.test(p.name)})[0],ws=weekStart(),wk=(S.stretch||[]).filter(function(x){return x.date>=ws&&x.date<=t});
 var today=wk.some(function(x){return x.date===t});
@@ -544,8 +544,8 @@ var rtDS0=dState;dState=function(){var o=S.drink;var D=rtDS0();if(o&&o.date&&o.d
 function wkDays(){var a=[],d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));for(var i=0;i<7;i++){a.push(iso(d));d.setDate(d.getDate()+1)}return a}
 function avg(a){return a.length?Math.round(a.reduce(function(x,y){return x+y},0)/a.length*10)/10:null}
 function renderWeek(){var W=wkDays(),t=iso(new Date()),P=S.plans||[],rows=[];
-var wp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat):/.test(p.name)&&!/Cardio/i.test(p.name)}),cp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun):\s*Cardio/i.test(p.name)});
-var done=S.logs.filter(function(l){return W.indexOf(l.date)>-1&&l.date<=t&&l.type!=="Walk"&&!/^Plan: (Daily|Deep|Optional|\w+:\s*Cardio)/i.test(l.note||"")}).map(function(l){return l.date}).filter(function(v,i,a){return a.indexOf(v)===i}).length;
+var wp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat):/.test(p.name)&&!/Cardio|Pre-workout/i.test(p.name)}),cp=P.filter(function(p){return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun):\s*Cardio/i.test(p.name)});
+var done=S.logs.filter(function(l){return W.indexOf(l.date)>-1&&l.date<=t&&l.type!=="Walk"&&!/^Plan: (Daily|Deep|Optional|\w+:\s*(Cardio|Pre-workout))/i.test(l.note||"")}).map(function(l){return l.date}).filter(function(v,i,a){return a.indexOf(v)===i}).length;
 if(wp.length)rows.push(["Workouts",done+" of "+wp.length+" planned days"]);
 if(cp.length){var cd=W.filter(function(d){return d<=t&&(S.logs.some(function(l){return l.date===d&&(l.type==="Walk"||/^Plan: \w+:\s*Cardio/i.test(l.note||""))})||(S.todoHist&&S.todoHist[d]&&cp.some(function(p){return S.todoHist[d]["p"+p.id]})))}).length;rows.push(["Cardio",cd+" of "+cp.length+" days"])}
 var daily=P.filter(function(p){return /^Daily:/.test(p.name)});
