@@ -347,7 +347,7 @@ var RT_SCOPE="https://www.googleapis.com/auth/drive.appdata";
 var RT_FILE="recovery-tracker.json";
 /* Drive inbox: JSON files put in a My Drive folder with this exact name are
    added on every sync. Reading them needs the drive.readonly permission. */
-var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Dec 31 update 26",rtEmail="",rtScope="";
+var RT_RO="https://www.googleapis.com/auth/drive.readonly",RT_INBOX="Recovery Tracker Inbox",RT_INSEEN="recovery_tracker_inbox_seen3",RT_VER="Jan 1 update 27",rtEmail="",rtScope="";
 var RT_ON="recovery_tracker_cloud_on",RT_TOK="recovery_tracker_cloud_token",RT_SEEN="recovery_tracker_cloud_seen";
 var rtTC=null,rtTok=null,rtExp=0,rtFile=null,rtBusy=false,rtAgain=false,rtTimer=null,rtLast=0;
 function rtJ(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
@@ -502,10 +502,17 @@ var rtRA0=renderAll;renderAll=function(){rtRA0();renderStretch()};renderStretch(
 /* YOUR MEASUREMENTS (added Dec 27, 2026): the newest value of every body
    reading, with its date and the change from the reading before it. */
 var BL=[["weight","Weight","lb"],["waist","Waist","in"],["bust","Bust","in"],["hips","Hips","in"]].concat(MX.map(function(x){var u=x[1].match(/ (lb|%|kcal|cm²)$/);return[x[0],x[1].replace(/ (lb|%|kcal|cm²)$/,""),u?u[1]:""]}));
-function renderLatest(){var M=(S.meas||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});
-var rows=BL.map(function(f){var h=M.filter(function(m){return m[f[0]]!==undefined&&!isNaN(parseFloat(m[f[0]]))});if(!h.length)return"";
-var a=h[0],b=h[1];var d=b?Math.round((a[f[0]]-b[f[0]])*100)/100:null;
-return'<div class="row"><div>'+esc(f[1])+'<small>'+esc(a.date)+(a.src?' · '+esc(a.src):'')+(b?' · was '+b[f[0]]+' on '+esc(b.date):'')+'</small></div><b>'+a[f[0]]+(f[2]?' '+f[2]:'')+(d?' <span class="'+(d>0?"up":"dn")+'" style="font-weight:400">'+(d>0?"+":"")+d+'</span>':'')+'</b></div>'}).join("");
+/* BY DEVICE (update 27, Jan 1 2027): each device is its own metric. A reading is
+   only compared with earlier readings from the same source. A daily source (a
+   scale) also shows about a week back; a monthly one (a scan) shows the last scan. */
+function rtMonthly(src){return /scan/i.test(src||"")}
+function rtGroups(k){var M=(S.meas||[]).filter(function(m){return m[k]!==undefined&&m[k]!==null&&m[k]!==""&&!isNaN(parseFloat(m[k]))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});var G={},order=[];M.forEach(function(m){var s=m.src||"";if(!G[s]){G[s]=[];order.push(s)}G[s].push(m)});return order.map(function(s){return{src:s,h:G[s]}})}
+function rtWeekBack(h){var a=h[0],t=new Date(a.date+"T00:00").getTime()-7*864e5;for(var i=1;i<h.length;i++){if(new Date(h[i].date+"T00:00").getTime()<=t)return h[i]}return h.length>1?h[h.length-1]:null}
+function rtDiff(a,b,k){return Math.round((a[k]-b[k])*100)/100}
+function renderLatest(){
+var rows=BL.map(function(f){var k=f[0],gs=rtGroups(k);return gs.map(function(g){var h=g.h,a=h[0],b=h[1],wk=rtMonthly(g.src)?null:rtWeekBack(h);var d=b?rtDiff(a,b,k):null;
+var sub=esc(a.date)+(g.src?' · '+esc(g.src):'')+(b?' · '+(rtMonthly(g.src)?'last scan ':'was ')+b[k]+' on '+esc(b.date):'')+(wk&&wk!==b?' · a week back '+wk[k]+' on '+esc(wk.date):'');
+return'<div class="row"><div>'+esc(f[1])+(gs.length>1&&g.src?' ('+esc(g.src)+')':'')+'<small>'+sub+'</small></div><b>'+a[k]+(f[2]?' '+f[2]:'')+(d?' <span class="'+(d>0?"up":"dn")+'" style="font-weight:400">'+(d>0?"+":"")+d+'</span>':'')+'</b></div>'}).join("")}).join("");
 document.getElementById("blatest").innerHTML=rows||'<p class="empty">Your newest weight, waist and scale readings show here once you add them.</p>'}
 var rtRA1=renderAll;renderAll=function(){rtRA1();renderLatest()};renderLatest();
 </script>
@@ -560,8 +567,8 @@ var boosts=getDR().filter(function(d){return d[2]&&d[1]<=1}).map(function(d){ret
 if(boosts.length){var H=S.drinkHist||{},bd=W.filter(function(d){var c=H[d]||(S.drink&&S.drink.date===d?S.drink.c:null);return c&&boosts.every(function(b){return (c[b]||0)>=1})}).length;rows.push(["All boosts",bd+" of "+W.filter(function(d){return d<=t}).length+" days so far"])}
 var F=(S.firm||[]),fw=avg(F.filter(function(x){return W.indexOf(x.date)>-1}).map(function(x){return x.s})),fp=avg(F.filter(function(x){return x.date<W[0]&&x.date>=iso(new Date(new Date(W[0]+"T00:00").getTime()-7*864e5))}).map(function(x){return x.s}));
 if(F.length)rows.push(["Firmness average",(fw===null?"none logged yet":fw+" of 4")+(fp!==null?", last week "+fp:"")]);
-var M=(S.meas||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});["weight","bodyfat"].forEach(function(k){var h=M.filter(function(m){return m[k]!==undefined});if(!h.length)return;var a=h[0],b=h[h.length-1];
-rows.push([k==="weight"?"Weight":"Body fat",a[k]+(k==="weight"?" lb":"%")+(h.length>1&&a!==b?", "+(a[k]-b[k]>0?"+":"")+Math.round((a[k]-b[k])*10)/10+" since "+b.date:"")])});
+["weight","bodyfat"].forEach(function(k){var gs=rtGroups(k);gs.forEach(function(g){var h=g.h,a=h[0],mo=rtMonthly(g.src),b=mo?h[1]:rtWeekBack(h);var lab=(k==="weight"?"Weight":"Body fat")+(gs.length>1&&g.src?", "+g.src:"");
+rows.push([lab,a[k]+(k==="weight"?" lb":"%")+(b?", "+(a[k]-b[k]>0?"+":"")+Math.round((a[k]-b[k])*10)/10+(mo?" since last scan "+b.date:" since "+b.date):"")])})});
 document.getElementById("week2").innerHTML=rows.length?rows.map(function(r){return'<div class="row"><div>'+esc(r[0])+'</div><b style="font-weight:500">'+esc(r[1])+'</b></div>'}).join(""):'<p class="empty">Your week shows here as you log.</p>'}
 function fchips(){var c=document.getElementById("fs");c.innerHTML="";FS.forEach(function(it){var b=document.createElement("button");b.type="button";b.className="chip"+(fc.s===it[0]?" on":"");b.textContent=it[1];b.onclick=function(){fc.s=it[0];fchips()};c.appendChild(b)})}
 function renderFirm(){fchips();var F=(S.firm||[]).slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
@@ -799,9 +806,9 @@ var bdRA0=renderAll;renderAll=function(){bdRA0();renderBD()};renderBD();
    target. The overall percent is the average of the markers with data.
    Start defaults to the first reading from the same source as the latest,
    so readings from different devices aren't compared. */
-var PH=[["weight","Body weight","lb",177,-1],["bodyfat","Body fat","%",12,-1],["waist","Waist","in",33,-1],["swr","Shoulder to waist","",1.6,1]];
-function phVal(m,k){if(k==="swr")return m.shoulders&&m.waist?Math.round(m.shoulders/m.waist*100)/100:undefined;var v=m[k];return v===undefined||v===null||v===""?undefined:+v}
-function phCur(k){var M=(S.meas||[]).filter(function(m){return phVal(m,k)!==undefined}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});if(!M.length)return null;var last=M[M.length-1],src=last.src||"",same=k==="bodyfat"?M.filter(function(m){return(m.src||"")===src}):M;return{cur:phVal(last,k),cd:last.date,start:phVal(same[0],k),sd:same[0].date}}
+var PH=[["weight","Body weight","lb",177,-1],["bodyfat","Body fat, scale","%",12,-1],["bodyfat_scan","Body fat, 3D scan","%",12,-1],["waist","Waist","in",33,-1],["swr","Shoulder to waist","",1.6,1]];
+function phVal(m,k){if(k==="bodyfat_scan"){if(!rtMonthly(m.src))return undefined;k="bodyfat"}else if(k==="bodyfat"&&rtMonthly(m.src))return undefined;if(k==="swr")return m.shoulders&&m.waist?Math.round(m.shoulders/m.waist*100)/100:undefined;var v=m[k];return v===undefined||v===null||v===""?undefined:+v}
+function phCur(k){var M=(S.meas||[]).filter(function(m){return phVal(m,k)!==undefined}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});if(k==="weight"&&M.some(function(m){return!rtMonthly(m.src)}))M=M.filter(function(m){return!rtMonthly(m.src)});if(!M.length)return null;var last=M[M.length-1],src=last.src||"",same=(k==="bodyfat"||k==="bodyfat_scan")?M.filter(function(m){return(m.src||"")===src}):M;return{cur:phVal(last,k),cd:last.date,start:phVal(same[0],k),sd:same[0].date}}
 function phRow(p){var c=phCur(p[0]),T=S.phys||{},ST=S.physStart||{},tg=T[p[0]]!==undefined?+T[p[0]]:p[3],sug=T[p[0]]===undefined;if(!c)return{p:p,c:null,tg:tg,sug:sug};
 var st=ST[p[0]]!==undefined?+ST[p[0]]:c.start,span=tg-st,pct=null;if(span){pct=Math.round(Math.max(0,Math.min(1,(c.cur-st)/span))*100)}else pct=c.cur===tg?100:0;return{p:p,c:c,st:st,tg:tg,pct:pct,sug:sug}}
 function phSum(){var R=PH.map(phRow).filter(function(r){return r.c&&r.pct!==null});return{n:R.length,pct:R.length?Math.round(R.reduce(function(a,r){return a+r.pct},0)/R.length):0,rows:R}}
